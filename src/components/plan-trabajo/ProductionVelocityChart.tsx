@@ -14,7 +14,7 @@ const METRICS: { value: ProductionMetricKey; label: string }[] = [
 
 export function ProductionVelocityChart() {
   const [metric, setMetric] = useState<ProductionMetricKey>('tareas');
-  const { data, isLoading } = useWorkPlanProductionVelocity(metric);
+  const { data, isLoading, isError, error, refetch, isFetching } = useWorkPlanProductionVelocity(metric);
   const hasData = (data?.data ?? []).some((s) => s.data.some((p) => p.y > 0));
 
   return (
@@ -22,15 +22,19 @@ export function ProductionVelocityChart() {
       title="Velocidad de producción"
       subtitle={data?.is_approximate ? 'Aproximado — se usa la última edición del registro, no existe fecha de finalización dedicada' : 'Elementos completados por semana'}
       loading={isLoading}
+      error={isError && !data}
+      errorDetail={error}
+      onRetry={() => refetch()}
+      retrying={isFetching}
       empty={!isLoading && !hasData}
       minHeight={280}
       actions={
-        <div className="flex gap-1 text-[11px]">
+        <div className="flex gap-1 text-2xs">
           {METRICS.map((m) => (
             <button
               key={m.value}
               onClick={() => setMetric(m.value)}
-              className={`px-2 py-1 rounded-full border transition-colors ${metric === m.value ? 'bg-primary text-white border-primary' : 'text-muted-foreground border-border'}`}
+              className={`px-2 py-1 rounded-full border transition-colors ${metric === m.value ? 'bg-primary text-primary-foreground border-primary' : 'text-muted-foreground border-border'}`}
             >
               {m.label}
             </button>
@@ -58,7 +62,7 @@ export function ProductionVelocityChart() {
           axisBottom={{ tickSize: 0, tickPadding: 8 }}
           axisLeft={{ tickSize: 0, tickPadding: 8 }}
           tooltip={({ point }) => (
-            <div className="rounded-lg bg-white border shadow-md px-3 py-2 text-xs">
+            <div className="rounded-lg bg-white border shadow-floating px-3 py-2 text-xs">
               <p className="font-semibold">{String(point.data.x)}</p>
               <div className="flex justify-between gap-4"><span>Completados</span><b>{String(point.data.y)}</b></div>
             </div>

@@ -5,7 +5,7 @@ import { nivoTheme, nivoSeriesColors } from '@/components/charts/nivoTheme';
 import { formatRelativeDate } from '@/lib/workPlanFormat';
 
 export function ActivityFeed() {
-  const { data, isLoading } = useWorkPlanActivity();
+  const { data, isLoading, isError, error, refetch, isFetching } = useWorkPlanActivity();
   const hasSeries = (data?.daily ?? []).some((s) => s.data.some((p) => p.y > 0));
 
   return (
@@ -13,6 +13,10 @@ export function ActivityFeed() {
       title="Actividad del equipo"
       subtitle={data ? `${data.last_24h} cambios en 24h · ${data.last_7d} en 7 días` : undefined}
       loading={isLoading}
+      error={isError && !data}
+      errorDetail={error}
+      onRetry={() => refetch()}
+      retrying={isFetching}
       empty={!isLoading && !hasSeries && (data?.feed.length ?? 0) === 0}
       minHeight={320}
     >
@@ -33,7 +37,7 @@ export function ActivityFeed() {
             axisLeft={{ tickSize: 0, tickPadding: 4, tickValues: 3 }}
             axisBottom={{ tickSize: 0, tickPadding: 4, tickValues: 7 }}
             tooltip={({ point }) => (
-              <div className="rounded-lg bg-white border shadow-md px-2.5 py-1.5 text-[11px]">
+              <div className="rounded-lg bg-white border shadow-floating px-2.5 py-1.5 text-2xs">
                 {String(point.data.x)}: <b>{String(point.data.y)}</b> cambios
               </div>
             )}
@@ -49,7 +53,7 @@ export function ActivityFeed() {
                   <b>{item.full_name}</b> cambió <span className="text-muted-foreground truncate">"{item.title}"</span>{' '}
                   {item.from_status ? `de ${item.from_status} a` : 'a'} <b>{item.to_status}</b>
                 </p>
-                <p className="text-[10px] text-muted-foreground">{formatRelativeDate(item.started_at)}</p>
+                <p className="text-2xs text-muted-foreground">{formatRelativeDate(item.started_at)}</p>
               </div>
             </div>
           ))}

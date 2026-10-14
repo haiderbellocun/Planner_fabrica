@@ -1,3 +1,6 @@
+import { TableSkeleton } from '@/components/shared/Skeletons';
+import { ErrorState, NoPermissionState, NoResultsState, RefetchError, SetupNeededState } from '@/components/shared/StoryUI';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Settings, Loader2, UserPlus, Shield, Search, Eye, EyeOff, X } from 'lucide-react';
@@ -50,6 +53,10 @@ export default function SettingsPage() {
   const {
     data: capacity,
     isLoading: capacityLoading,
+    isError: capacityError,
+    error: capacityErr,
+    refetch: refetchCapacity,
+    isFetching: capacityFetching,
   } = useReportTeamCapacity();
 
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -58,7 +65,7 @@ export default function SettingsPage() {
 
   const members = capacity?.members ?? [];
   const defaultCapacityFor = (member: CapacityMember) =>
-    String(member.weekly_hours_capacity ?? capacity?.schedule.weekly_hours ?? 40.25);
+    String(member.weekly_hours_capacity ?? capacity?.schedule.weekly_hours ?? 38);
   const filteredMembers = members.filter((m) => {
     const q = capacitySearch.trim().toLowerCase();
     if (!q) return true;
@@ -67,7 +74,8 @@ export default function SettingsPage() {
 
   // Gestión de usuarios (admin + project_leader)
   const canManageUsers = isAdmin || isProjectLeader;
-  const { data: adminUsers = [], isLoading: adminUsersLoading } = useAdminUsers(canManageUsers && !authLoading);
+  const { data: adminUsersData, isLoading: adminUsersLoading, isError: adminUsersError, error: adminUsersErr, refetch: refetchAdminUsers, isFetching: adminUsersFetching } = useAdminUsers(canManageUsers && !authLoading);
+  const adminUsers = adminUsersData ?? [];
   const createUserMutation = useCreateAdminUser();
   const toggleActiveMutation = useToggleUserActive();
   const [userSearch, setUserSearch] = useState('');
@@ -170,14 +178,9 @@ export default function SettingsPage() {
 
   return (
     <div className="page-container max-w-4xl">
-      <div className="page-header">
-        <h1 className="page-title">Configuración</h1>
-        <p className="page-description">
-          Capacidad semanal del equipo y gestión de usuarios
-        </p>
-      </div>
+      <PageHeader title="Configuración" description="Capacidad semanal del equipo y gestión de usuarios" />
 
-      <Card className="rounded-2xl border border-black/5 shadow-[0_8px_24px_rgba(15,23,42,0.04)] mb-8">
+      <Card className="rounded-2xl border border-black/5 shadow-card mb-8">
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -205,29 +208,25 @@ export default function SettingsPage() {
           </div>
         </CardHeader>
         <CardContent>
-          {isLoading && (
-            <div className="flex items-center justify-center py-8 text-muted-foreground gap-2">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Cargando datos de capacidad...</span>
-            </div>
+          {isLoading && <TableSkeleton rows={5} columns={4} className="border-0 shadow-none" />}
+
+          {!isLoading && isAdmin && capacityError && capacity === undefined && (
+            <ErrorState message="No se pudieron cargar los datos de capacidad." error={capacityErr} onRetry={() => refetchCapacity()} retrying={capacityFetching} />
+          )}
+          {!isLoading && isAdmin && capacityError && capacity !== undefined && (
+            <RefetchError error={capacityErr} onRetry={() => refetchCapacity()} retrying={capacityFetching} />
           )}
 
           {!isLoading && !isAdmin && (
-            <div className="py-6 text-center text-sm text-muted-foreground">
-              Solo administradores pueden editar capacidad.
-            </div>
+            <NoPermissionState message="Solo administradores pueden editar capacidad." className="py-6" />
           )}
 
-          {!isLoading && isAdmin && members.length === 0 && (
-            <div className="py-6 text-center text-sm text-muted-foreground">
-              No hay datos de capacidad de equipo disponibles.
-            </div>
+          {!isLoading && isAdmin && !capacityError && members.length === 0 && (
+            <SetupNeededState message="Aún no hay datos de capacidad del equipo. Aparecerán cuando haya colaboradores activos con capacidad semanal definida." className="py-6" />
           )}
 
           {!isLoading && isAdmin && members.length > 0 && filteredMembers.length === 0 && (
-            <div className="py-6 text-center text-sm text-muted-foreground">
-              Ningún colaborador coincide con "{capacitySearch}".
-            </div>
+            <NoResultsState message={`Ningún colaborador coincide con "${capacitySearch}".`} onClear={() => setCapacitySearch('')} className="py-6" />
           )}
 
           {!isLoading && isAdmin && filteredMembers.length > 0 && (
@@ -284,11 +283,11 @@ export default function SettingsPage() {
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter' && isDirty && !isInvalid) handleSave(member);
                               }}
-                              className={`h-9 ${isDirty && !isInvalid ? 'border-amber-400 focus-visible:ring-amber-400' : ''}`}
+                              className={`h-9 ${isDirty && !isInvalid ? 'border-warning/50 focus-visible:ring-warning' : ''}`}
                               aria-label={`Capacidad semanal de ${member.full_name}`}
                             />
                             {isDirty && !isInvalid && (
-                              <span className="h-1.5 w-1.5 rounded-full bg-amber-500 flex-shrink-0" title="Cambios sin guardar" />
+                              <span className="h-1.5 w-1.5 rounded-full bg-warning flex-shrink-0" title="Cambios sin guardar" />
                             )}
                           </div>
                         </td>
@@ -313,7 +312,7 @@ export default function SettingsPage() {
       </Card>
 
       {/* Gestión de usuarios */}
-      <Card className="rounded-2xl border border-black/5 shadow-[0_8px_24px_rgba(15,23,42,0.04)]">
+      <Card className="rounded-2xl border border-black/5 shadow-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Shield className="h-5 w-5" />
@@ -341,17 +340,22 @@ export default function SettingsPage() {
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="text-xs font-medium">Nombre completo *</label>
+                    <label htmlFor="new-user-name" className="text-xs font-medium">Nombre completo *</label>
                     <Input
+                      id="new-user-name"
+                      autoComplete="off"
                       value={newUser.full_name}
                       onChange={(e) => setNewUser({ ...newUser, full_name: e.target.value })}
                       placeholder="Ej: Nombre Apellido"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-medium">Correo *</label>
+                    <label htmlFor="new-user-email" className="text-xs font-medium">Correo *</label>
                     <Input
+                      id="new-user-email"
                       type="email"
+                      autoComplete="off"
+                      aria-invalid={newUser.email.length > 0 && !emailValid}
                       value={newUser.email}
                       onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
                       placeholder="correo@cun.edu.co"
@@ -362,10 +366,11 @@ export default function SettingsPage() {
                     )}
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-medium">Cargo</label>
+                    <label htmlFor="new-user-cargo" className="text-xs font-medium">Cargo</label>
                     {cargoCustom ? (
                       <div className="flex gap-1.5">
                         <Input
+                          id="new-user-cargo"
                           value={newUser.cargo}
                           onChange={(e) => setNewUser({ ...newUser, cargo: e.target.value })}
                           placeholder="Escribe el cargo..."
@@ -395,7 +400,7 @@ export default function SettingsPage() {
                           }
                         }}
                       >
-                        <SelectTrigger className="h-9">
+                        <SelectTrigger id="new-user-cargo" className="h-9">
                           <SelectValue placeholder="Sin cargo" />
                         </SelectTrigger>
                         <SelectContent>
@@ -409,9 +414,10 @@ export default function SettingsPage() {
                     )}
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-medium">Contraseña inicial *</label>
+                    <label htmlFor="new-user-password" className="text-xs font-medium">Contraseña inicial *</label>
                     <div className="relative">
                       <Input
+                        id="new-user-password"
                         type={showPassword ? 'text' : 'password'}
                         value={newUser.password}
                         onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
@@ -430,12 +436,12 @@ export default function SettingsPage() {
                   </div>
                   {isAdmin && (
                     <div className="space-y-1">
-                      <label className="text-xs font-medium">Rol</label>
+                      <label htmlFor="new-user-role" className="text-xs font-medium">Rol</label>
                       <Select
                         value={newUser.role}
                         onValueChange={(v) => setNewUser({ ...newUser, role: v as 'admin' | 'project_leader' | 'user' })}
                       >
-                        <SelectTrigger className="h-9">
+                        <SelectTrigger id="new-user-role" className="h-9">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -477,19 +483,19 @@ export default function SettingsPage() {
                     </div>
                   )}
                 </div>
+                {adminUsersError && adminUsersData !== undefined && (
+                  <RefetchError error={adminUsersErr} onRetry={() => refetchAdminUsers()} retrying={adminUsersFetching} />
+                )}
                 {adminUsersLoading ? (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Cargando usuarios...
-                  </div>
+                  <TableSkeleton rows={4} columns={4} className="border-0 shadow-none" />
+                ) : adminUsersError && adminUsersData === undefined ? (
+                  <ErrorState message="No se pudo cargar la lista de usuarios." error={adminUsersErr} onRetry={() => refetchAdminUsers()} retrying={adminUsersFetching} />
                 ) : adminUsers.length === 0 ? (
                   <div className="text-sm text-muted-foreground">
                     No hay usuarios registrados.
                   </div>
                 ) : filteredUsers.length === 0 ? (
-                  <div className="text-sm text-muted-foreground">
-                    Ningún usuario coincide con "{userSearch}".
-                  </div>
+                  <NoResultsState message={`Ningún usuario coincide con "${userSearch}".`} onClear={() => setUserSearch('')} className="py-6" />
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">

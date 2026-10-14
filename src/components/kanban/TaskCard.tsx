@@ -1,3 +1,4 @@
+import { getPriority } from '@/lib/priority';
 import { TaskWithDetails } from '@/hooks/useTasks';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -20,15 +21,9 @@ interface TaskCardProps {
   isDragging?: boolean;
 }
 
-const priorityConfig = {
-  low: { label: 'Baja', className: 'priority-low' },
-  medium: { label: 'Media', className: 'priority-medium' },
-  high: { label: 'Alta', className: 'priority-high' },
-  urgent: { label: 'Urgente', className: 'priority-urgent' },
-};
 
 export function TaskCard({ task, projectKey, onClick, isDragging }: TaskCardProps) {
-  const priorityInfo = priorityConfig[task.priority];
+  const priorityInfo = { label: getPriority(task.priority).label, className: getPriority(task.priority).textClass };
   const dueBucket = getDueBucket(task.due_date, !!task.status?.is_completed, getBusinessTodayStr());
 
   const getInitials = (name: string | null) => {
@@ -65,7 +60,18 @@ export function TaskCard({ task, projectKey, onClick, isDragging }: TaskCardProp
         </div>
       )}
 
-      <h4 className="font-medium text-sm mb-2 line-clamp-2">{task.title}</h4>
+      <h4 className="font-medium text-sm mb-2">
+        {/* Botón real dentro del asa de arrastre: la librería ignora los elementos interactivos, así que
+            Enter/clic abren la tarea y Espacio sobre el asa sigue levantando la tarjeta. */}
+        <button
+          type="button"
+          aria-label={`Abrir tarea ${projectKey}-${task.task_number}: ${task.title}`}
+          onClick={(e) => { e.stopPropagation(); onClick?.(); }}
+          className="line-clamp-2 w-full rounded-sm text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {task.title}
+        </button>
+      </h4>
 
       {task.description && (
         <p className="text-xs text-muted-foreground mb-3 line-clamp-2">
@@ -76,13 +82,13 @@ export function TaskCard({ task, projectKey, onClick, isDragging }: TaskCardProp
       {task.tags && task.tags.length > 0 && (
         <div className="flex flex-wrap gap-1 mb-3">
           {task.tags.slice(0, 3).map((tag) => (
-            <Badge key={tag} variant="secondary" className="text-[10px] px-1.5 py-0">
+            <Badge key={tag} variant="secondary" className="text-2xs px-1.5 py-0">
               <Tag className="h-2.5 w-2.5 mr-1" />
               {tag}
             </Badge>
           ))}
           {task.tags.length > 3 && (
-            <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+            <Badge variant="secondary" className="text-2xs px-1.5 py-0">
               +{task.tags.length - 3}
             </Badge>
           )}
@@ -100,7 +106,7 @@ export function TaskCard({ task, projectKey, onClick, isDragging }: TaskCardProp
           {task.due_date && (
             <div className={cn(
               'flex items-center gap-1 text-xs',
-              dueBucket === 'overdue' ? 'text-red-600 font-medium' : dueBucket === 'due_today' ? 'text-amber-700 font-medium' : 'text-muted-foreground',
+              dueBucket === 'overdue' ? 'text-destructive-strong font-medium' : dueBucket === 'due_today' ? 'text-warning-strong font-medium' : 'text-muted-foreground',
             )}>
               <Calendar className="h-3 w-3" />
               <span>
@@ -117,7 +123,7 @@ export function TaskCard({ task, projectKey, onClick, isDragging }: TaskCardProp
           <div className="flex items-center gap-2 max-w-[55%] justify-end">
             <Avatar className="h-6 w-6 flex-shrink-0">
               <AvatarImage src={task.assignee.avatar_url || undefined} />
-              <AvatarFallback className="text-[10px] bg-primary text-primary-foreground">
+              <AvatarFallback className="text-2xs bg-primary text-primary-foreground">
                 {getInitials(task.assignee.full_name)}
               </AvatarFallback>
             </Avatar>

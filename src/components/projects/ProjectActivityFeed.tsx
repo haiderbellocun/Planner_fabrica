@@ -1,3 +1,5 @@
+import { ListSkeleton } from '@/components/shared/Skeletons';
+import { ErrorState, RefetchError } from '@/components/shared/StoryUI';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Loader2, MessageSquare, ArrowRight, Sparkles } from 'lucide-react';
@@ -17,16 +19,15 @@ const getInitials = (name: string | null) => {
 };
 
 export function ProjectActivityFeed({ projectId, projectKey, onTaskClick }: ProjectActivityFeedProps) {
-  const { data: events = [], isLoading } = useProjectActivity(projectId);
+  const { data: eventsData, isLoading, isError, error, refetch, isFetching } = useProjectActivity(projectId);
+  const events = eventsData ?? [];
 
   if (isLoading) {
-    return (
-      <Card>
-        <CardContent className="py-10 flex justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        </CardContent>
-      </Card>
-    );
+    return <Card><CardContent className="py-4"><ListSkeleton rows={5} /></CardContent></Card>;
+  }
+
+  if (isError && eventsData === undefined) {
+    return <ErrorState message="No se pudo cargar la actividad del proyecto." error={error} onRetry={() => refetch()} retrying={isFetching} />;
   }
 
   if (events.length === 0) {
@@ -49,7 +50,7 @@ export function ProjectActivityFeed({ projectId, projectKey, onTaskClick }: Proj
         >
           <Avatar className="h-7 w-7 flex-shrink-0 mt-0.5">
             <AvatarImage src={event.actor?.avatar_url || undefined} />
-            <AvatarFallback className="text-[10px] bg-primary/80 text-white">
+            <AvatarFallback className="text-2xs bg-primary/80 text-white">
               {getInitials(event.actor?.full_name ?? null)}
             </AvatarFallback>
           </Avatar>
@@ -84,7 +85,7 @@ export function ProjectActivityFeed({ projectId, projectKey, onTaskClick }: Proj
             {event.type === 'comment' && event.detail.comment && (
               <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{event.detail.comment}</p>
             )}
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+            <p className="text-2xs text-muted-foreground mt-0.5">
               {formatDistanceToNow(new Date(event.created_at), { addSuffix: true, locale: es })}
             </p>
           </div>

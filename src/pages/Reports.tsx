@@ -1,3 +1,12 @@
+import {
+  weeklyOccupancy, occupancyBand, occupancyBandByLevel, occupancyCounts, occupancyPct, formatOccupancyPct,
+  memberWeeklyPctExact, type OccupancyLevel,
+} from '@/lib/capacityMetrics';
+import { OCCUPANCY_BADGE_CLASSES, OCCUPANCY_HEX } from '@/components/reports/occupancyStyles';
+import { Suspense, lazy } from 'react';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { firstName, getInitials, shortName } from '@/lib/names';
+import { rollingDateRange, toLocalISODate } from '@/lib/dates';
 import { Component, ReactNode, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -34,6 +43,7 @@ import {
 } from 'recharts';
 import {
   useReportOverview,
+  type ReportOverview,
   useReportProjectsProgress,
   useReportTimeDistribution,
   useReportWorkloadByCargo,
@@ -42,13 +52,10 @@ import {
   useUserMiniReport,
   type UserMiniReport,
   useReportProjectsTimeline,
-  useReportTasksDetail,
-  type TaskDetail,
+  useReportTeamByCargo,
   useReportPersonMetrics,
   useReportCapacityForecast,
   useReportThroughput,
-  useReportContentOverview,
-  useReportUserLocations,
   type ReportScopeFilters,
   type PersonMetric,
 } from '@/hooks/useReports';
@@ -58,43 +65,41 @@ import {
   formatDuration, formatHours,
   AXIS_STYLE, GRID_STYLE,
 } from '@/components/reports/ReportCharts';
-import { axisTick, gridColor, chartColors } from '@/components/charts/chartTheme';
-import { PlanDeTrabajoTab } from '@/components/plan-trabajo/PlanDeTrabajoTab';
-import { CapacidadFabricaTab } from '@/components/reports/CapacidadFabricaTab';
-import { CoberturaFabricaTab } from '@/components/reports/CoberturaFabricaTab';
+import { axisTick, gridColor, chartColors, chartSoft } from '@/components/charts/chartTheme';
 import { CustomTooltip } from '@/components/charts/CustomTooltip';
 import { PersonSparkline } from '@/components/reports/PersonSparkline';
 import PolarAreaChart from '@/components/reports/PolarAreaChart';
-import { HeroBanner, StatTile, SpotlightCard, AttentionItem, LoadingState, EmptyState, SectionHeader } from '@/components/shared/StoryUI';
+import { HeroBanner, StatTile, SpotlightCard, AttentionItem, LoadingState, EmptyState, ErrorState, NoResultsState } from '@/components/shared/StoryUI';
+import { ReportTabSkeleton } from '@/components/shared/Skeletons';
+
+// Pestañas pesadas con carga diferida: Radix solo monta la pestaña activa, así que su código
+// (y el de nivo/recharts que usa) se descarga al abrirla.
+const PlanDeTrabajoTab = lazy(() => import('@/components/plan-trabajo/PlanDeTrabajoTab').then((m) => ({ default: m.PlanDeTrabajoTab })));
+const CapacidadFabricaTab = lazy(() => import('@/components/reports/CapacidadFabricaTab').then((m) => ({ default: m.CapacidadFabricaTab })));
+const CapacidadOperativaTab = lazy(() => import('@/components/reports/CapacidadOperativaTab').then((m) => ({ default: m.CapacidadOperativaTab })));
+const CoberturaFabricaTab = lazy(() => import('@/components/reports/CoberturaFabricaTab').then((m) => ({ default: m.CoberturaFabricaTab })));
 
 // Snapshot Operativo style
-const CARD_CLASS = 'rounded-2xl border border-border bg-card shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-all duration-200';
+const CARD_CLASS = 'rounded-2xl border border-border bg-card shadow-card transition-[box-shadow] duration-ui';
 
 // Ranking colors for top collaborators
-const RANKING_COLORS = ['#FBBF24', CHART_COLORS.rust, '#0DD9D0', CHART_COLORS.slate, '#BFEFF0'];
+const RANKING_COLORS = [chartColors.yellow, CHART_COLORS.rust, chartColors.teal, CHART_COLORS.slate, chartSoft.teal];
 
 // ---------- Shared band-color helpers (puntualidad primaria, eficiencia de horas secundaria) ----------
 function punctualityBandColor(pct: number | null): string {
   if (pct == null) return 'text-muted-foreground';
-  if (pct >= 90) return 'text-emerald-600';
-  if (pct >= 80) return 'text-amber-600';
-  return 'text-red-600';
+  if (pct >= 90) return 'text-success-strong';
+  if (pct >= 80) return 'text-warning-strong';
+  return 'text-destructive-strong';
 }
 
 // Two-sided: both over- and under-running the estimate are signals, not just "faster = better".
 function efficiencyBandColor(pct: number | null): string {
   if (pct == null) return 'text-muted-foreground';
-  if (pct >= 80 && pct <= 120) return 'text-emerald-600';
-  if ((pct >= 60 && pct < 80) || (pct > 120 && pct <= 150)) return 'text-amber-600';
-  return 'text-red-600';
+  if (pct >= 80 && pct <= 120) return 'text-success-strong';
+  if ((pct >= 60 && pct < 80) || (pct > 120 && pct <= 150)) return 'text-warning-strong';
+  return 'text-destructive-strong';
 }
-
-const RISK_BADGE_CLASSES: Record<string, string> = {
-  available: 'bg-sky-50 text-sky-700 border-sky-200',
-  ok: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  warning: 'bg-amber-50 text-amber-700 border-amber-200',
-  over: 'bg-red-50 text-red-700 border-red-200',
-};
 
 // Shared date-range control — used by any tab needing a completion-time window.
 // Labels are honest about what they actually select (rolling N days, not calendar
@@ -105,10 +110,7 @@ type ReportRangeKey = typeof REPORT_RANGES[number];
 function resolveRange(key: ReportRangeKey): { date_from?: string; date_to?: string } {
   if (key === 'all') return {};
   const days = key === '7d' ? 7 : key === '30d' ? 30 : 90;
-  const now = new Date();
-  const from = new Date(now);
-  from.setDate(now.getDate() - days);
-  return { date_from: from.toISOString().split('T')[0], date_to: now.toISOString().split('T')[0] };
+  return rollingDateRange(days);
 }
 
 function ReportScopeFilterBar({
@@ -149,29 +151,27 @@ function ReportScopeFilterBar({
 }
 
 // Compact forward-looking capacity strip: one bar per upcoming week, risk-colored.
-function CapacityWeekStrip({ weeks }: { weeks: { week_start: string; horas: number; utilizacion_pct: number; risk_color: string; risk_label: string }[] }) {
+function CapacityWeekStrip({ weeks, capacity }: { weeks: { week_start: string; horas: number }[]; capacity: number }) {
   if (!weeks || weeks.length === 0) return null;
   return (
     <div className="flex items-center gap-1">
       {weeks.map((w) => {
-        const barColor =
-          w.risk_color === 'red' ? CHART_COLORS.coral
-          : w.risk_color === 'amber' ? CHART_COLORS.yellow
-          : w.risk_color === 'sky' ? chartColors.info
-          : CHART_COLORS.green;
-        const heightPct = Math.max(8, Math.min(100, w.utilizacion_pct));
+        // Estado de cada semana con la escala única de ocupación, a partir del % real de esa semana.
+        const { exact } = occupancyPct(w.horas, capacity);
+        const band = occupancyBand(exact);
+        const heightPct = Math.max(8, Math.min(100, exact));
         const d = new Date(w.week_start + 'T12:00:00');
         const label = d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
         return (
           <div
             key={w.week_start}
             className="flex flex-col items-center gap-0.5"
-            title={`Sem. ${label} · ${formatHours(w.horas)} (${w.utilizacion_pct}% · ${w.risk_label})`}
+            title={`Sem. ${label} · ${formatHours(w.horas)} (${formatOccupancyPct(exact)} · ${band.label})`}
           >
-            <div className="h-8 w-3 bg-gray-100 rounded-sm overflow-hidden flex items-end">
-              <div className="w-full rounded-sm" style={{ height: `${heightPct}%`, backgroundColor: barColor }} />
+            <div className="h-8 w-3 bg-muted rounded-sm overflow-hidden flex items-end">
+              <div className="w-full rounded-sm" style={{ height: `${heightPct}%`, backgroundColor: OCCUPANCY_HEX[band.level] }} />
             </div>
-            <span className="text-[8px] text-muted-foreground">{label}</span>
+            <span className="text-2xs text-muted-foreground">{label}</span>
           </div>
         );
       })}
@@ -191,7 +191,7 @@ class ReportsErrorBoundary extends Component<{ children: ReactNode }, { hasError
     if (this.state.hasError) {
       return (
         <div className="page-container flex flex-col items-center justify-center py-16 text-muted-foreground">
-          <AlertTriangle className="h-12 w-12 mb-4 text-amber-500" />
+          <AlertTriangle className="h-12 w-12 mb-4 text-warning-strong" />
           <h2 className="text-lg font-semibold text-foreground mb-1">No se pudo cargar la página de Reportes</h2>
           <p className="text-sm max-w-md text-center mb-2">{this.state.message}</p>
           <p className="text-xs mb-4">Revisa que el backend esté en marcha (puerto 3001) y que hayas iniciado sesión.</p>
@@ -205,23 +205,25 @@ class ReportsErrorBoundary extends Component<{ children: ReactNode }, { hasError
 
 // ---------- Tab: Resumen ----------
 function TabResumen() {
-  const { data: overview, isLoading, isError, error } = useReportOverview();
+  const { data: overview, isLoading, isError, error, refetch, isFetching } = useReportOverview();
   const { data: projectsProgress = [] } = useReportProjectsProgress();
   const { data: categories = [] } = useReportProjectCategories();
   const { data: weeklyTrend = [] } = useReportTasksWeeklyTrend();
   const { data: personMetrics } = useReportPersonMetrics();
   const { data: timeDist = [] } = useReportTimeDistribution();
+  const { data: teamByCargo = [] } = useReportTeamByCargo();
 
   if (isLoading) {
-    return <LoadingState />;
+    return <ReportTabSkeleton />;
   }
 
-  if (isError) {
+  if (isError && !overview) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-        <AlertTriangle className="h-10 w-10 mb-3" />
-        <p className="text-sm">No se pudo cargar el resumen. {(error as Error)?.message || 'Error de conexión.'}</p>
-      </div>
+      <ErrorState
+        message={`No se pudo cargar el resumen. ${(error as Error)?.message || 'Error de conexión.'}`}
+        onRetry={() => refetch()}
+        retrying={isFetching}
+      />
     );
   }
 
@@ -229,7 +231,7 @@ function TabResumen() {
     return <LoadingState />;
   }
 
-  const tasks = overview.tasks ?? {};
+  const tasks: Partial<ReportOverview['tasks']> = overview.tasks ?? {};
   const byStatus = tasks.by_status ?? [];
   // "Activas" = no completadas todavía — tasks.total incluye tareas de proyectos ya
   // finalizados hace tiempo, lo que infla el número sin decir nada sobre el trabajo real.
@@ -254,7 +256,7 @@ function TabResumen() {
     .sort((a, b) => b.horas_completadas - a.horas_completadas)
     .slice(0, 5);
   const top5 = topPeople.map((t, i) => ({
-    name: (t.full_name || 'Sin nombre').split(' ').slice(0, 2).join(' ') || 'Usuario',
+    name: shortName(t.full_name, 2, 'Usuario'),
     horas: t.horas_completadas,
     puntualidad: t.puntualidad_pct,
     color: RANKING_COLORS[i] || CHART_COLORS.muted,
@@ -320,7 +322,9 @@ function TabResumen() {
   const avgTimeData = timeDist.filter((d) => d.count > 0).map((d) => ({ name: d.status_name, promedio: d.stats.mean }));
   const bottleneck = avgTimeData.length > 0
     ? avgTimeData.reduce((prev, curr) => (curr.promedio > prev.promedio ? curr : prev)) : null;
-  const hasInsights = (bottleneck && bottleneck.promedio > 0) || (puntualidadGlobal != null && puntualidadGlobal < 60);
+  const overdueMembers = teamByCargo.filter((m) => m.overdue_tasks > 0);
+  const totalOverdue = overdueMembers.reduce((s, m) => s + m.overdue_tasks, 0);
+  const hasInsights = (bottleneck && bottleneck.promedio > 0) || totalOverdue > 0 || (puntualidadGlobal != null && puntualidadGlobal < 60);
 
   return (
     <div className="space-y-8">
@@ -370,22 +374,27 @@ function TabResumen() {
 
       {/* Insights importantes */}
       <div>
-        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-3">Insights importantes</p>
+        <p className="text-2xs font-bold text-muted-foreground mb-3">Insights importantes</p>
         {hasInsights ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             {bottleneck && bottleneck.promedio > 0 && (
-              <div className="rounded-md bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2 text-[11px] leading-relaxed">
+              <div className="rounded-md bg-warning/10 border border-warning/30 text-warning-strong px-3 py-2 text-2xs leading-relaxed">
                 <strong>Cuello de botella:</strong> promedio de <strong>{formatHours(bottleneck.promedio)}</strong> en estado "<strong>{bottleneck.name}</strong>".
               </div>
             )}
+            {totalOverdue > 0 && (
+              <div className="rounded-md bg-destructive/10 border border-destructive/30 text-destructive-strong px-3 py-2 text-2xs leading-relaxed">
+                <strong>{totalOverdue} tareas vencidas</strong> en {overdueMembers.length} colaborador(es): {overdueMembers.map((m) => firstName(m.full_name)).join(', ')}.
+              </div>
+            )}
             {puntualidadGlobal != null && puntualidadGlobal < 60 && (
-              <div className="rounded-md bg-red-50 border border-red-200 text-red-900 px-3 py-2 text-[11px] leading-relaxed">
+              <div className="rounded-md bg-destructive/10 border border-destructive/30 text-destructive-strong px-3 py-2 text-2xs leading-relaxed">
                 <strong>Puntualidad crítica:</strong> promedio {puntualidadGlobal}%, muy por debajo de la meta del 85%.
               </div>
             )}
           </div>
         ) : (
-          <div className="rounded-md bg-emerald-50 border border-emerald-200 text-emerald-900 px-3 py-2 text-[11px]">✓ Sin alertas críticas en este momento.</div>
+          <div className="rounded-md bg-success/10 border border-success/30 text-success-strong px-3 py-2 text-2xs">✓ Sin alertas críticas en este momento.</div>
         )}
       </div>
 
@@ -466,7 +475,7 @@ function TabResumen() {
                   return (
                     <div key={c.category} className="flex flex-col items-center gap-1">
                       <div
-                        className="flex items-center justify-center rounded-full shadow-sm text-sm font-semibold text-white cursor-pointer transition-transform duration-200 hover:scale-110 hover:shadow-[0_12px_30px_rgba(15,23,42,0.35)]"
+                        className="flex items-center justify-center rounded-full shadow-card text-sm font-semibold text-white cursor-pointer transition-transform duration-200 hover:scale-110 hover:shadow-floating"
                         style={{ width: size, height: size, background: color }}
                         title={`${c.label}\nProyectos: ${c.total_projects}\nTareas: ${c.total_tasks}`}
                       >
@@ -579,17 +588,19 @@ function TabResumen() {
 
 // ---------- Tab: Proyectos ----------
 function TabProyectos() {
-  const { data: projects = [], isLoading } = useReportProjectsProgress();
+  const { data: projectsData, isLoading, isError, error: projectsErr, refetch, isFetching } = useReportProjectsProgress();
+  const projects = projectsData ?? [];
   const { data: timeline = [] } = useReportProjectsTimeline();
 
-  if (isLoading) return <LoadingState />;
+  if (isLoading) return <ReportTabSkeleton />;
+  if (isError && projectsData === undefined) return <ErrorState message="No se pudo cargar el avance por proyecto." error={projectsErr} onRetry={() => refetch()} retrying={isFetching} />;
 
   if (projects.length === 0) return <EmptyState message="No hay proyectos registrados" />;
 
   const bgForRate = (n: number) =>
-    n >= 70 ? 'bg-emerald-50 text-emerald-700'
-      : n >= 40 ? 'bg-amber-50 text-amber-700'
-        : 'bg-red-50 text-red-700';
+    n >= 70 ? 'bg-success/10 text-success-strong'
+      : n >= 40 ? 'bg-warning/10 text-warning-strong'
+        : 'bg-destructive/10 text-destructive-strong';
 
   // Map projects by id for quick lookup in timeline / heatmap
   const projectsById = new Map(projects.map(p => [p.id, p]));
@@ -634,7 +645,7 @@ function TabProyectos() {
     const steps = 4;
     for (let i = 0; i <= steps; i += 1) {
       const t = new Date(minDate.getTime() + (totalSpan * i) / steps);
-      tickDates.push(t.toISOString().split('T')[0]);
+      tickDates.push(toLocalISODate(t));
     }
   }
 
@@ -682,9 +693,9 @@ function TabProyectos() {
                 <div className="min-w-[480px]">
                   {/* Column headers */}
                   <div className="flex items-center gap-3 mb-2 px-2">
-                    <div className="w-36 flex-shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground">Proyecto</div>
-                    <div className="flex-1 text-[10px] uppercase tracking-wide text-muted-foreground">Progreso</div>
-                    <div className="w-20 flex-shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground text-right">Finaliza</div>
+                    <div className="w-36 flex-shrink-0 text-2xs text-muted-foreground">Proyecto</div>
+                    <div className="flex-1 text-2xs text-muted-foreground">Progreso</div>
+                    <div className="w-20 flex-shrink-0 text-2xs text-muted-foreground text-right">Finaliza</div>
                   </div>
 
                   <div className="space-y-1">
@@ -709,12 +720,12 @@ function TabProyectos() {
                       return (
                         <div
                           key={p.id}
-                          className={`flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted/30 ${isAtRisk ? 'bg-red-50/40' : ''}`}
+                          className={`flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted/30 ${isAtRisk ? 'bg-destructive/10' : ''}`}
                         >
                           {/* Project name */}
                           <div className="w-36 flex-shrink-0">
                             <p className="text-xs font-medium truncate text-foreground leading-tight">{p.name}</p>
-                            <p className="text-[10px] text-muted-foreground leading-tight">{p.key} · {completion}%</p>
+                            <p className="text-2xs text-muted-foreground leading-tight">{p.key} · {completion}%</p>
                           </div>
 
                           {/* Bar track */}
@@ -734,7 +745,7 @@ function TabProyectos() {
                                 }}
                               >
                                 {completedBarWidth > 10 && (
-                                  <span className="px-1.5 text-[10px] font-semibold text-white whitespace-nowrap">
+                                  <span className="px-1.5 text-2xs font-semibold text-white whitespace-nowrap">
                                     {completion}%
                                   </span>
                                 )}
@@ -761,7 +772,7 @@ function TabProyectos() {
                                 className="absolute top-0 bottom-0 w-px bg-foreground/50 z-10"
                                 style={{ left: `${todayPct}%` }}
                               >
-                                <div className="absolute -top-5 -translate-x-1/2 text-[9px] font-semibold text-foreground/70 whitespace-nowrap bg-background px-0.5 rounded">
+                                <div className="absolute -top-5 -translate-x-1/2 text-2xs font-semibold text-foreground/70 whitespace-nowrap bg-background px-0.5 rounded">
                                   Hoy
                                 </div>
                               </div>
@@ -772,18 +783,18 @@ function TabProyectos() {
                           <div className="w-20 flex-shrink-0 text-right">
                             {endBase ? (
                               <>
-                                <p className={`text-[11px] font-medium leading-tight ${isPastDeadline ? 'text-red-600' : 'text-muted-foreground'}`}>
+                                <p className={`text-2xs font-medium leading-tight ${isPastDeadline ? 'text-destructive-strong' : 'text-muted-foreground'}`}>
                                   {formatShortDate(endBase)}
                                 </p>
                                 {overdue > 0 && (
-                                  <p className="text-[10px] text-red-500 leading-tight">{overdue} vencidas</p>
+                                  <p className="text-2xs text-destructive-strong leading-tight">{overdue} vencidas</p>
                                 )}
                                 {isPastDeadline && overdue === 0 && (
-                                  <p className="text-[10px] text-red-400 leading-tight">Tarde</p>
+                                  <p className="text-2xs text-destructive-strong leading-tight">Tarde</p>
                                 )}
                               </>
                             ) : (
-                              <p className="text-[10px] text-muted-foreground">Sin fecha</p>
+                              <p className="text-2xs text-muted-foreground">Sin fecha</p>
                             )}
                           </div>
                         </div>
@@ -795,7 +806,7 @@ function TabProyectos() {
                   {tickDates.length > 0 && (
                     <div className="mt-3 ml-[153px] mr-[84px]">
                       <div className="h-px bg-border mb-1" />
-                      <div className="flex justify-between text-[10px] text-muted-foreground">
+                      <div className="flex justify-between text-2xs text-muted-foreground">
                         {tickDates.map(d => (
                           <span key={d}>{formatShortDate(d)}</span>
                         ))}
@@ -822,12 +833,12 @@ function TabProyectos() {
                       <Badge variant="secondary" className="text-xs capitalize">{p.tipo_programa}</Badge>
                     )}
                     {p.overdue_tasks > 0 && (
-                      <Badge className="text-[10px] px-1.5 py-0.5 border border-red-200 bg-red-50 text-red-700">
+                      <Badge className="text-2xs px-1.5 py-0.5 border border-destructive/30 bg-destructive/10 text-destructive-strong">
                         ⚠ {p.overdue_tasks} vencidas
                       </Badge>
                     )}
                     {p.due_soon_tasks > 0 && p.overdue_tasks === 0 && (
-                      <Badge className="text-[10px] px-1.5 py-0.5 border border-amber-200 bg-amber-50 text-amber-700">
+                      <Badge className="text-2xs px-1.5 py-0.5 border border-warning/30 bg-warning/10 text-warning-strong">
                         {p.due_soon_tasks} vencen pronto
                       </Badge>
                     )}
@@ -921,7 +932,7 @@ function TabProyectos() {
                       total_tasks: number;
                     };
                     return (
-                      <div className="rounded-lg border bg-background p-2 text-xs shadow-md">
+                      <div className="rounded-lg border bg-background p-2 text-xs shadow-floating">
                         <p className="font-semibold">{d.name}</p>
                         <p>Avance: {d.completion_rate}%</p>
                         <p>Vencidas: {d.overdue_tasks}</p>
@@ -1008,23 +1019,23 @@ function TabProyectos() {
 
                   const riskClass =
                     risk === 'crítico'
-                      ? 'border-red-200 bg-red-50 text-red-700 text-[11px]'
+                      ? 'border-destructive/30 bg-destructive/10 text-destructive-strong text-2xs'
                       : risk === 'riesgo'
-                        ? 'border-amber-200 bg-amber-50 text-amber-700 text-[11px]'
+                        ? 'border-warning/30 bg-warning/10 text-warning-strong text-2xs'
                         : risk === 'ok'
-                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700 text-[11px]'
-                          : 'border-slate-200 bg-slate-50 text-slate-600 text-[11px]';
+                          ? 'border-success/30 bg-success/10 text-success-strong text-2xs'
+                          : 'border-border bg-muted/50 text-muted-foreground text-2xs';
 
                   return (
                     <tr key={p.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
                       <td className="py-2 px-2">
                         <div className="flex flex-col">
                           <span className="font-medium text-xs truncate">{p.name}</span>
-                          <span className="text-[11px] text-muted-foreground">{p.key}</span>
+                          <span className="text-2xs text-muted-foreground">{p.key}</span>
                         </div>
                       </td>
                       <td className="py-2 px-2 text-center">
-                        <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] ${bgForRate(p.completion_rate)}`}>
+                        <span className={`inline-flex px-2 py-0.5 rounded-full text-2xs ${bgForRate(p.completion_rate)}`}>
                           {p.completion_rate}%
                         </span>
                       </td>
@@ -1032,8 +1043,8 @@ function TabProyectos() {
                         <span
                           className={
                             p.overdue_tasks > 0
-                              ? 'inline-flex px-2 py-0.5 rounded-full bg-red-50 text-red-700 text-[11px]'
-                              : 'text-muted-foreground text-[11px]'
+                              ? 'inline-flex px-2 py-0.5 rounded-full bg-destructive/10 text-destructive-strong text-2xs'
+                              : 'text-muted-foreground text-2xs'
                           }
                         >
                           {p.overdue_tasks}
@@ -1043,15 +1054,15 @@ function TabProyectos() {
                         <span
                           className={
                             p.due_soon_tasks > 0
-                              ? 'inline-flex px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[11px]'
-                              : 'text-muted-foreground text-[11px]'
+                              ? 'inline-flex px-2 py-0.5 rounded-full bg-warning/10 text-warning-strong text-2xs'
+                              : 'text-muted-foreground text-2xs'
                           }
                         >
                           {p.due_soon_tasks}
                         </span>
                       </td>
                       <td className="py-2 px-2 text-center">
-                        <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] ${bgForRate(materialsRate)}`}>
+                        <span className={`inline-flex px-2 py-0.5 rounded-full text-2xs ${bgForRate(materialsRate)}`}>
                           {materialsRate}%
                         </span>
                       </td>
@@ -1074,8 +1085,8 @@ function TabProyectos() {
 
 // ---------- Tab: Equipo ----------
 function TabEquipo() {
-  const { data: personMetrics, isLoading: loadingPeople } = useReportPersonMetrics();
-  const { data: capacity, isLoading: loadingCapacity } = useReportCapacityForecast({ weeks: 4 });
+  const { data: personMetrics, isLoading: loadingPeople, isError: errorPeople, refetch: refetchPeople, isFetching: fetchingPeople } = useReportPersonMetrics();
+  const { data: capacity, isLoading: loadingCapacity, isError: errorCapacity, refetch: refetchCapacity, isFetching: fetchingCapacity } = useReportCapacityForecast({ weeks: 4 });
   const { data: workload = [] } = useReportWorkloadByCargo();
   const { data: throughput = [] } = useReportThroughput({ bucket: 'week', group_by: 'person' });
 
@@ -1084,7 +1095,16 @@ function TabEquipo() {
   const [cargoFilter, setCargoFilter] = useState<string>('all');
   const { data: userReport, isLoading: loadingUserReport } = useUserMiniReport(selectedUserId);
 
-  if (loadingPeople || loadingCapacity) return <LoadingState />;
+  if (loadingPeople || loadingCapacity) return <ReportTabSkeleton />;
+  if ((errorPeople && !personMetrics) || (errorCapacity && !capacity)) {
+    return (
+      <ErrorState
+        message="No se pudieron cargar los datos del equipo."
+        onRetry={() => { if (errorPeople) refetchPeople(); if (errorCapacity) refetchCapacity(); }}
+        retrying={fetchingPeople || fetchingCapacity}
+      />
+    );
+  }
 
   const people = personMetrics?.people ?? [];
   if (people.length === 0) return <EmptyState message="No hay datos de equipo" />;
@@ -1106,19 +1126,17 @@ function TabEquipo() {
   const capacityMembers = capacity?.members ?? [];
   const overall = capacity?.overall;
 
-  // When most/all active work this week has no hour estimate, the "exact"
-  // number is near-meaningless (it's measuring almost nothing) — lead with
-  // the approximated figure instead, and only fall back to the exact one
-  // when there's no estimation gap at all.
-  const hasEstimationGap = !!overall && overall.unidades_semana_actual_sin_estimacion > 0;
-  const headlineUtilizacionPct = overall ? (hasEstimationGap ? overall.utilizacion_aprox_pct : overall.utilizacion_pct) : 0;
-  const headlineCarga = overall ? (hasEstimationGap ? overall.carga_semana_actual_aprox : overall.carga_semana_actual) : 0;
-  const headlineHolgura = overall ? (hasEstimationGap ? overall.holgura_aprox_horas : overall.holgura_horas) : 0;
-
+  // Ocupación semanal OFICIAL: misma función que Capacidad y Capacidad Operativa (lib/capacityMetrics.ts),
+  // solo con horas realmente estimadas. Las tareas sin horas no suman: se avisan aparte y la estimación
+  // con promedio (si existe) se muestra identificada como referencia, nunca como indicador principal.
+  const occ = weeklyOccupancy(capacityMembers);
+  // Conteos por estado desde el % real de cada colaborador (no desde risk_counts del backend, que usa otros límites).
+  const occCounts = occupancyCounts(capacityMembers);
+  const hasEstimationGap = occ.tareasSinEstimar > 0;
   const overallHolguraDisplay = overall
-    ? headlineHolgura >= 0
-      ? `Holgura ${formatHours(headlineHolgura)}`
-      : `Exceso ${formatHours(Math.abs(headlineHolgura))}`
+    ? occ.holgura >= 0
+      ? `Holgura ${formatHours(occ.holgura)}`
+      : `Exceso ${formatHours(Math.abs(occ.holgura))}`
     : '0h';
 
   // Weekly throughput (hours), stacked by top-5 people + "Otros" — replaces the old
@@ -1174,54 +1192,42 @@ function TabEquipo() {
           {overall && (
             <>
               <HeroBanner
-                eyebrow="Equipo · compromiso semana actual"
+                eyebrow="Equipo · ocupación semanal"
                 story={
                   <>
-                    El equipo está {hasEstimationGap ? 'aproximadamente ' : ''}al <b className="text-white">{headlineUtilizacionPct}% de utilización</b> esta semana —{' '}
-                    <b className="text-white">{hasEstimationGap ? `~${formatHours(headlineCarga)}` : formatHours(headlineCarga)}</b> comprometidas de{' '}
-                    <b className="text-white">{formatHours(overall.capacidad_total)}</b> disponibles.{' '}
-                    {overall.risk_counts.over > 0
-                      ? <><b className="text-white">{overall.risk_counts.over} {overall.risk_counts.over === 1 ? 'persona está sobrecargada' : 'personas están sobrecargadas'}</b>.</>
+                    El equipo está al <b className="text-white">{formatOccupancyPct(occ.pctExact)} de ocupación semanal</b> —{' '}
+                    <b className="text-white">{formatHours(occ.horas)}</b> comprometidas de{' '}
+                    <b className="text-white">{formatHours(occ.capacidad)}</b> disponibles.{' '}
+                    {occCounts.over > 0
+                      ? <><b className="text-white">{occCounts.over} {occCounts.over === 1 ? 'persona está sobrecargada' : 'personas están sobrecargadas'}</b>.</>
                       : 'Nadie está sobrecargado en este momento.'}{' '}
                     {hasEstimationGap && (
                       <>
-                        Ojo: <b className="text-white">{overall.unidades_semana_actual_sin_estimacion} {overall.unidades_semana_actual_sin_estimacion === 1 ? 'tarea activa' : 'tareas activas'} de esta semana no {overall.unidades_semana_actual_sin_estimacion === 1 ? 'tiene' : 'tienen'} horas estimadas</b> — este {headlineUtilizacionPct}% es una aproximación, asumiendo <b className="text-white">{overall.avg_horas_asumidas}h</b> por cada una de esas tareas (el promedio de las que sí tienen horas puestas). Entre más gente registre sus horas reales, más preciso será este número.
+                        Ojo: <b className="text-white">{occ.tareasSinEstimar} {occ.tareasSinEstimar === 1 ? 'tarea activa' : 'tareas activas'} de esta semana no {occ.tareasSinEstimar === 1 ? 'tiene' : 'tienen'} horas estimadas</b> y no se cuentan, así que la ocupación real podría ser mayor.
+                        {occ.estimacion && (
+                          <> Como referencia, asumiendo <b className="text-white">{overall.avg_horas_asumidas}h</b> por cada una (el promedio de las que sí tienen horas), sería de ~{occ.estimacion.pct}%. Esta cifra es solo una estimación.</>
+                        )}
                       </>
                     )}
                   </>
                 }
                 stats={[
-                  {
-                    value: hasEstimationGap ? `~${headlineUtilizacionPct}%` : `${headlineUtilizacionPct}%`,
-                    label: hasEstimationGap ? 'Utilización aproximada' : 'Utilización semana actual',
-                  },
+                  { value: formatOccupancyPct(occ.pctExact), label: hasEstimationGap ? 'Ocupación semanal (solo horas estimadas)' : 'Ocupación semanal' },
                   { value: overallHolguraDisplay, label: 'Holgura / exceso' },
-                  { value: overall.risk_counts.available, label: 'Con espacio disponible' },
+                  { value: occCounts.low, label: 'Con baja carga' },
                 ]}
               />
               <div className="flex flex-wrap gap-2">
-                {overall.risk_counts.available > 0 && (
-                  <Badge variant="outline" className={`px-2 py-0.5 text-[11px] ${RISK_BADGE_CLASSES.available}`}>
-                    Disponible · {overall.risk_counts.available}
+                <Badge variant="outline" data-testid="ocupacion-estado" className={`px-2 py-0.5 text-2xs font-semibold ${OCCUPANCY_BADGE_CLASSES[occ.band.level]}`}>
+                  Equipo: {occ.band.label}
+                </Badge>
+                {(['low', 'available', 'high', 'over'] as OccupancyLevel[]).map((level) => occCounts[level] > 0 && (
+                  <Badge key={level} variant="outline" data-testid={`conteo-${level}`} className={`px-2 py-0.5 text-2xs ${OCCUPANCY_BADGE_CLASSES[level]}`}>
+                    {occupancyBandByLevel(level).label} · {occCounts[level]}
                   </Badge>
-                )}
-                {overall.risk_counts.ok > 0 && (
-                  <Badge variant="outline" className={`px-2 py-0.5 text-[11px] ${RISK_BADGE_CLASSES.ok}`}>
-                    OK · {overall.risk_counts.ok}
-                  </Badge>
-                )}
-                {overall.risk_counts.warning > 0 && (
-                  <Badge variant="outline" className={`px-2 py-0.5 text-[11px] ${RISK_BADGE_CLASSES.warning}`}>
-                    Riesgo · {overall.risk_counts.warning}
-                  </Badge>
-                )}
-                {overall.risk_counts.over > 0 && (
-                  <Badge variant="outline" className={`px-2 py-0.5 text-[11px] ${RISK_BADGE_CLASSES.over}`}>
-                    Sobrecargado · {overall.risk_counts.over}
-                  </Badge>
-                )}
+                ))}
                 {overall.unidades_semana_actual_sin_estimacion > 0 && (
-                  <Badge variant="outline" className="px-2 py-0.5 text-[11px] bg-amber-50 text-amber-700 border-amber-200">
+                  <Badge variant="outline" className="px-2 py-0.5 text-2xs bg-warning/10 text-warning-strong border-warning/30">
                     Sin horas estimadas · {overall.unidades_semana_actual_sin_estimacion}
                   </Badge>
                 )}
@@ -1230,18 +1236,18 @@ function TabEquipo() {
           )}
 
           {/* Schedule info bar */}
-          <Card className={`${CARD_CLASS} border-teal-200 bg-teal-50/50`}>
+          <Card className={`${CARD_CLASS} border-primary/40 bg-accent/50`}>
             <CardContent className="flex flex-wrap items-center gap-4 py-3 text-xs">
               <div className="flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-teal-600" />
-                <span className="font-medium text-teal-900">Jornada laboral:</span>
+                <Clock className="h-3.5 w-3.5 text-primary-deep" />
+                <span className="font-medium text-primary-deep">Jornada laboral:</span>
               </div>
               {capacity.schedule && (
                 <>
-                  <span className="text-teal-700">Lun-Jue: {capacity.schedule.mon_thu_hours}h</span>
-                  <span className="text-teal-700">Vie: {capacity.schedule.friday_hours}h</span>
-                  <span className="text-teal-700 font-semibold">Semanal: {capacity.schedule.weekly_hours}h</span>
-                  <span className="text-teal-700">Promedio diario: {capacity.schedule.avg_daily_hours}h</span>
+                  <span className="text-primary-deep">Lun-Jue: {capacity.schedule.mon_thu_hours}h</span>
+                  <span className="text-primary-deep">Vie: {capacity.schedule.friday_hours}h</span>
+                  <span className="text-primary-deep font-semibold">Semanal: {capacity.schedule.weekly_hours}h</span>
+                  <span className="text-primary-deep">Promedio diario: {capacity.schedule.avg_daily_hours}h</span>
                 </>
               )}
             </CardContent>
@@ -1250,8 +1256,8 @@ function TabEquipo() {
           {/* Attention panel: overloaded people, most severe first */}
           {(() => {
             const overloaded = [...capacityMembers]
-              .filter(m => m.current.risk_level === 'over')
-              .sort((a, b) => b.current.utilizacion_pct - a.current.utilizacion_pct)
+              .filter(m => m.weekly_hours_capacity > 0 && occupancyBand(memberWeeklyPctExact(m)).level === 'over')
+              .sort((a, b) => memberWeeklyPctExact(b) - memberWeeklyPctExact(a))
               .slice(0, 5);
             if (overloaded.length === 0) return null;
             return (
@@ -1261,7 +1267,7 @@ function TabEquipo() {
                     key={m.id}
                     severity="critical"
                     title={m.full_name || 'Sin nombre'}
-                    description={`${m.current.utilizacion_pct}% de utilización esta semana · ${formatHours(Math.abs(m.current.holgura_horas))} de exceso`}
+                    description={`${formatOccupancyPct(memberWeeklyPctExact(m))} de ocupación semanal · ${formatHours(Math.abs(m.current.holgura_horas))} de exceso`}
                     cta="Ver detalle"
                     onClick={() => { setSelectedUserId(String(m.id)); setDrawerOpen(true); }}
                   />
@@ -1314,9 +1320,11 @@ function TabEquipo() {
               cargoFilter === 'all' || (m.cargo || 'Sin cargo') === cargoFilter
             ).map(member => {
               const pm = peopleById.get(member.id);
-              const isOverloaded = member.current.utilizacion_pct > 100;
-              const barPct = Math.min(member.current.utilizacion_pct, 200) / 2; // Scale: 200% = full bar
-              const riskBadgeClass = RISK_BADGE_CLASSES[member.current.risk_level] ?? RISK_BADGE_CLASSES.ok;
+              const pctExact = memberWeeklyPctExact(member);
+              const band = occupancyBand(pctExact);
+              const isOverloaded = band.level === 'over';
+              const barPct = Math.min(pctExact, 200) / 2; // Scale: 200% = full bar
+              const riskBadgeClass = OCCUPANCY_BADGE_CLASSES[band.level];
 
               const holgura = member.current.holgura_horas;
               const gapText = holgura !== 0
@@ -1335,21 +1343,21 @@ function TabEquipo() {
                   <button
                     type="button"
                     onClick={onClick}
-                    className="w-full text-left pt-5 pb-4 px-4 space-y-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 rounded-2xl hover:bg-muted/40 transition-colors"
+                    className="w-full text-left pt-5 pb-4 px-4 space-y-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-2xl hover:bg-muted/40 transition-colors"
                   >
                     {/* Header: Avatar + Name + Risk badge */}
                     <div className="flex items-center gap-3">
                       <Avatar className="h-9 w-9">
                         <AvatarImage src={member.avatar_url || ''} />
                         <AvatarFallback className="text-xs">
-                          {(member.full_name || 'U').split(' ').map(n => n[0]).slice(0, 2).join('') || 'U'}
+                          {getInitials(member.full_name)}
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                           <p className="font-semibold text-sm truncate">{member.full_name || 'Sin nombre'}</p>
-                          <Badge variant="outline" className={`text-[10px] px-1.5 py-0.5 border ${riskBadgeClass}`}>
-                            {member.current.risk_label}
+                          <Badge variant="outline" className={`text-2xs px-1.5 py-0.5 border ${riskBadgeClass}`}>
+                            {band.label}
                           </Badge>
                         </div>
                         <p className="text-xs text-muted-foreground">{member.cargo || 'Sin cargo'}</p>
@@ -1362,40 +1370,36 @@ function TabEquipo() {
                         <p className="text-lg font-bold" style={{ color: CHART_COLORS.rust }}>
                           {pm?.unidades_pendientes ?? '-'}
                         </p>
-                        <p className="text-[10px] text-muted-foreground">Pendientes</p>
+                        <p className="text-2xs text-muted-foreground">Pendientes</p>
                       </div>
                       <div>
                         <p className={`text-lg font-bold ${punctualityBandColor(pm?.puntualidad_pct ?? null)}`}>
                           {pm?.puntualidad_pct != null ? `${pm.puntualidad_pct}%` : '-'}
                         </p>
-                        <p className="text-[10px] text-muted-foreground">Puntualidad</p>
+                        <p className="text-2xs text-muted-foreground">Puntualidad</p>
                       </div>
                       <div>
                         <p className="text-lg font-bold" style={{ color: isOverloaded ? CHART_COLORS.coral : CHART_COLORS.teal }}>
                           {member.backlog.dias_para_vaciar > 0 ? `${member.backlog.dias_para_vaciar}d` : '-'}
                         </p>
-                        <p className="text-[10px] text-muted-foreground">Días backlog</p>
+                        <p className="text-2xs text-muted-foreground">Días backlog</p>
                       </div>
                     </div>
 
                     {/* Utilization bar + gap */}
                     <div className="space-y-1">
-                      <div className="flex justify-between text-[10px]">
+                      <div className="flex justify-between text-2xs">
                         <span className="text-muted-foreground">Compromiso semana actual</span>
-                        <span className={`font-semibold ${isOverloaded ? 'text-red-500' : ''}`}>
-                          {member.current.unidades_semana_actual_sin_estimacion > 0 ? (
-                            <>
-                              ~{member.current.utilizacion_aprox_pct}%
-                              <span className="text-muted-foreground font-normal"> ({member.current.utilizacion_pct}% con horas puestas)</span>
-                            </>
-                          ) : (
-                            `${member.current.utilizacion_pct}%`
+                        <span className={`font-semibold ${isOverloaded ? 'text-destructive-strong' : ''}`}>
+                          {formatOccupancyPct(pctExact)}
+                          {member.current.unidades_semana_actual_sin_estimacion > 0 && (
+                            <span className="text-muted-foreground font-normal"> (solo horas estimadas · ~{member.current.utilizacion_aprox_pct}% si se asume un promedio para las {member.current.unidades_semana_actual_sin_estimacion} sin horas)</span>
                           )}
                         </span>
                       </div>
-                      <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                      <div className="h-2 bg-muted rounded-full overflow-hidden">
                         <div
-                          className="h-full rounded-full transition-all"
+                          className="h-full rounded-full transition-[width]"
                           style={{
                             width: `${Math.min(barPct, 100)}%`,
                             background: isOverloaded
@@ -1405,9 +1409,9 @@ function TabEquipo() {
                         />
                       </div>
                       {gapText && (
-                        <div className="flex justify-between text-[10px] mt-1">
+                        <div className="flex justify-between text-2xs mt-1">
                           <span className="text-muted-foreground">Gap semana actual</span>
-                          <span className={`font-medium ${holgura < 0 ? 'text-red-600' : 'text-emerald-600'}`}>
+                          <span className={`font-medium ${holgura < 0 ? 'text-destructive-strong' : 'text-success-strong'}`}>
                             {gapText}
                           </span>
                         </div>
@@ -1416,8 +1420,8 @@ function TabEquipo() {
 
                     {/* Proyección próximas semanas */}
                     <div className="flex items-center justify-between pt-1">
-                      <span className="text-[9px] text-muted-foreground">Próximas semanas</span>
-                      <CapacityWeekStrip weeks={member.weeks} />
+                      <span className="text-2xs text-muted-foreground">Próximas semanas</span>
+                      <CapacityWeekStrip weeks={member.weeks} capacity={member.weekly_hours_capacity} />
                     </div>
 
                     {/* Footer: backlog drain estimate + warnings */}
@@ -1431,9 +1435,9 @@ function TabEquipo() {
                         <span className="text-muted-foreground text-xs">Sin backlog pendiente</span>
                       )}
                       {(member.backlog.unidades_sin_estimacion > 0 || member.backlog.horas_sin_fecha > 0) && (
-                        <div className="flex items-center gap-1 text-amber-500" title="Trabajo sin estimación u sin fecha límite">
+                        <div className="flex items-center gap-1 text-warning-strong" title="Trabajo sin estimación u sin fecha límite">
                           <AlertTriangle className="h-3 w-3" />
-                          <span className="text-[10px]">
+                          <span className="text-2xs">
                             {member.backlog.unidades_sin_estimacion > 0 && `${member.backlog.unidades_sin_estimacion} sin est.`}
                             {member.backlog.unidades_sin_estimacion > 0 && member.backlog.horas_sin_fecha > 0 && ' · '}
                             {member.backlog.horas_sin_fecha > 0 && `${formatHours(member.backlog.horas_sin_fecha)} sin fecha`}
@@ -1502,7 +1506,7 @@ function TabEquipo() {
 
       {/* Drawer lateral de mini-reporte por usuario */}
       <Dialog open={drawerOpen} onOpenChange={open => setDrawerOpen(open)}>
-        <DialogContent className="sm:max-w-[480px] sm:ml-auto sm:mr-4 w-full h-[90vh] sm:h-[90vh] flex flex-col p-0 border-l shadow-xl">
+        <DialogContent className="sm:max-w-[480px] sm:ml-auto sm:mr-4 w-full h-[90vh] sm:h-[90vh] flex flex-col p-0 border-l shadow-floating">
           <DialogHeader className="px-4 pt-4 pb-2 border-b">
             <DialogTitle className="text-base">
               {userReport?.user.full_name || 'Detalle de colaborador'}
@@ -1570,7 +1574,7 @@ function TabEquipo() {
                         <Avatar className="h-7 w-7">
                           <AvatarImage src={member.avatar_url || ''} />
                           <AvatarFallback className="text-xs">
-                            {(member.full_name || 'U').split(' ').map(n => n[0]).slice(0, 2).join('') || 'U'}
+                            {getInitials(member.full_name)}
                           </AvatarFallback>
                         </Avatar>
                         <span className="font-medium truncate max-w-[150px]">{member.full_name || 'Sin nombre'}</span>
@@ -1612,12 +1616,12 @@ function ColaboradorHeader({ report }: { report: UserMiniReport }) {
 
   const healthClasses =
     health.color === 'red'
-      ? 'border-red-200 bg-red-50 text-red-700'
+      ? 'border-destructive/30 bg-destructive/10 text-destructive-strong'
       : health.color === 'amber'
-        ? 'border-amber-200 bg-amber-50 text-amber-700'
+        ? 'border-warning/30 bg-warning/10 text-warning-strong'
         : health.color === 'slate'
-          ? 'border-slate-200 bg-slate-50 text-slate-700'
-          : 'border-emerald-200 bg-emerald-50 text-emerald-700';
+          ? 'border-border bg-muted/50 text-foreground'
+          : 'border-success/30 bg-success/10 text-success-strong';
 
   const shortReasons = health.reasons.slice(0, 2).join(' · ');
 
@@ -1628,13 +1632,13 @@ function ColaboradorHeader({ report }: { report: UserMiniReport }) {
           <Avatar className="h-10 w-10">
             <AvatarImage src={user.avatar_url || ''} />
             <AvatarFallback className="text-xs">
-              {(user.full_name || 'U').split(' ').map(n => n[0]).slice(0, 2).join('') || 'U'}
+              {getInitials(user.full_name)}
             </AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <p className="font-semibold text-sm truncate">{user.full_name || 'Sin nombre'}</p>
-              <Badge variant="outline" className={`text-[10px] px-1.5 py-0.5 ${healthClasses}`}>
+              <Badge variant="outline" className={`text-2xs px-1.5 py-0.5 ${healthClasses}`}>
                 {health.label}
               </Badge>
             </div>
@@ -1646,25 +1650,25 @@ function ColaboradorHeader({ report }: { report: UserMiniReport }) {
 
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div>
-            <p className="text-[10px] text-muted-foreground uppercase">Resumen rápido</p>
-            <p className="text-[11px] text-foreground">
+            <p className="text-2xs text-muted-foreground ">Resumen rápido</p>
+            <p className="text-2xs text-foreground">
               {summary.pending_tasks} pendientes, {summary.overdue_tasks} vencidas,{' '}
               {summary.today_tasks} para hoy.
             </p>
           </div>
           <div>
-            <p className="text-[10px] text-muted-foreground uppercase">Capacidad semanal</p>
-            <p className="text-[11px] text-foreground">
+            <p className="text-2xs text-muted-foreground ">Capacidad semanal</p>
+            <p className="text-2xs text-foreground">
               Utilización {summary.utilization_pct}% ·{' '}
               {summary.holgura_horas > 0
                 ? `Holgura ${formatHours(summary.holgura_horas)}`
-                : `Exceso ${formatHours(Math.abs(summary.capacity_gap_hours))}`}
+                : `Exceso ${formatHours(Math.abs(summary.holgura_horas))}`}
             </p>
           </div>
         </div>
 
         {shortReasons && (
-          <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-100 rounded-md px-2 py-1">
+          <p className="text-2xs text-warning-strong bg-warning/10 border border-warning/30 rounded-md px-2 py-1">
             {shortReasons}
           </p>
         )}
@@ -1746,10 +1750,10 @@ function AlertasClave({ report }: { report: UserMiniReport }) {
   }
 
   const toneClass = (tone: 'red' | 'amber' | 'slate' | 'teal') => {
-    if (tone === 'red') return 'border-red-200 bg-red-50 text-red-700';
-    if (tone === 'amber') return 'border-amber-200 bg-amber-50 text-amber-700';
-    if (tone === 'teal') return 'border-teal-200 bg-teal-50 text-teal-700';
-    return 'border-slate-200 bg-slate-50 text-slate-700';
+    if (tone === 'red') return 'border-destructive/30 bg-destructive/10 text-destructive-strong';
+    if (tone === 'amber') return 'border-warning/30 bg-warning/10 text-warning-strong';
+    if (tone === 'teal') return 'border-primary/40 bg-accent text-primary-deep';
+    return 'border-border bg-muted/50 text-foreground';
   };
 
   return (
@@ -1765,7 +1769,7 @@ function AlertasClave({ report }: { report: UserMiniReport }) {
           <Badge
             key={item.label}
             variant="outline"
-            className={`px-2 py-1 text-[11px] font-medium ${toneClass(item.tone)}`}
+            className={`px-2 py-1 text-2xs font-medium ${toneClass(item.tone)}`}
           >
             {item.label}: {item.value}
           </Badge>
@@ -1811,22 +1815,22 @@ function TareasCriticasList({ report }: { report: UserMiniReport }) {
           >
             <div className="flex items-center justify-between gap-2">
               <p className="font-medium truncate">{task.title}</p>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-2xs text-muted-foreground">
                 {task.project.key || ''} {task.project.name}
               </span>
             </div>
-            <div className="flex items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center justify-between gap-2 text-2xs">
               <div className="flex flex-wrap items-center gap-1.5">
-                <Badge variant="outline" className="px-1.5 py-0.5 text-[10px]">
+                <Badge variant="outline" className="px-1.5 py-0.5 text-2xs">
                   {task.status_name}
                 </Badge>
                 {task.priority && (
                   <Badge
                     variant="outline"
-                    className={`px-1.5 py-0.5 text-[10px] ${
+                    className={`px-1.5 py-0.5 text-2xs ${
                       task.priority === 'high' || task.priority === 'urgent'
-                        ? 'border-red-200 bg-red-50 text-red-700'
-                        : 'border-sky-200 bg-sky-50 text-sky-700'
+                        ? 'border-destructive/30 bg-destructive/10 text-destructive-strong'
+                        : 'border-info/30 bg-info/10 text-info-strong'
                     }`}
                   >
                     {priorityLabel[task.priority] || task.priority}
@@ -1835,18 +1839,18 @@ function TareasCriticasList({ report }: { report: UserMiniReport }) {
                 {task.horas_estimadas == null && (
                   <Badge
                     variant="outline"
-                    className="px-1.5 py-0.5 text-[10px] border-amber-200 bg-amber-50 text-amber-700"
+                    className="px-1.5 py-0.5 text-2xs border-warning/30 bg-warning/10 text-warning-strong"
                   >
                     Sin estimación
                   </Badge>
                 )}
               </div>
               <div className="flex flex-col items-end gap-0.5">
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-2xs text-muted-foreground">
                   Compromiso: {formatDateShort(task.due_date)}
                 </span>
                 {task.horas_estimadas != null && task.horas_estimadas > 0 && (
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-2xs text-muted-foreground">
                     Est.: {formatHours(task.horas_estimadas)}
                   </span>
                 )}
@@ -1873,269 +1877,38 @@ function CapacidadResumen({ report }: { report: UserMiniReport }) {
       <CardContent className="space-y-2 text-xs">
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <p className="text-[10px] text-muted-foreground uppercase">Capacidad semanal</p>
-            <p className="text-[11px] font-medium">
+            <p className="text-2xs text-muted-foreground ">Capacidad semanal</p>
+            <p className="text-2xs font-medium">
               {formatHours(summary.weekly_hours_capacity)} disponibles
             </p>
           </div>
           <div>
-            <p className="text-[10px] text-muted-foreground uppercase">Horas pendientes</p>
-            <p className="text-[11px] font-medium">
+            <p className="text-2xs text-muted-foreground ">Horas pendientes</p>
+            <p className="text-2xs font-medium">
               {summary.pending_horas > 0 ? formatHours(summary.pending_horas) : '0h'}
             </p>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <p className="text-[10px] text-muted-foreground uppercase">Utilización</p>
-            <p className="text-[11px] font-medium">{summary.utilization_pct}%</p>
+            <p className="text-2xs text-muted-foreground ">Utilización</p>
+            <p className="text-2xs font-medium">{summary.utilization_pct}%</p>
           </div>
           <div>
-            <p className="text-[10px] text-muted-foreground uppercase">Gap / Holgura</p>
-            <p className="text-[11px] font-medium">
-              {summary.capacity_gap_hours < 0
-                ? `Holgura ${formatHours(Math.abs(summary.capacity_gap_hours))}`
-                : `Exceso ${formatHours(summary.capacity_gap_hours)}`}
+            <p className="text-2xs text-muted-foreground ">Gap / Holgura</p>
+            <p className="text-2xs font-medium">
+              {summary.holgura_horas > 0
+                ? `Holgura ${formatHours(summary.holgura_horas)}`
+                : `Exceso ${formatHours(Math.abs(summary.holgura_horas))}`}
             </p>
           </div>
         </div>
-        <p className="text-[10px] text-muted-foreground">
+        <p className="text-2xs text-muted-foreground">
           Este resumen usa las mismas horas semanales configuradas en la sección de capacidad del
           equipo.
         </p>
       </CardContent>
     </Card>
-  );
-}
-
-// ---------- Tab: Eficiencia — helpers ----------
-
-function EficSectionHeader({ tag, title }: { tag: string; title: string }) {
-  return <SectionHeader tag={tag} title={title} />;
-}
-
-
-// ---------- Tab: Eficiencia ----------
-function TabEficiencia() {
-  const { data: overview } = useReportOverview();
-  const { data: tasks = [], isLoading: loadingTasks } = useReportTasksDetail();
-  const { data: contentOverview } = useReportContentOverview();
-  const { data: userLocations = [], isLoading: loadingUserLocations } = useReportUserLocations();
-  const [taskSearch, setTaskSearch] = useState('');
-  const [sortCol, setSortCol] = useState<keyof TaskDetail>('created_at');
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
-
-
-  // ── ⑥ Tabla de tareas ─────────────────────────────────────────────────
-  const toggleSort = (col: keyof TaskDetail) => {
-    if (sortCol === col) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-    else { setSortCol(col); setSortDir('desc'); }
-  };
-  const filteredTasks = tasks
-    .filter((t) => {
-      if (!taskSearch) return true;
-      const q = taskSearch.toLowerCase();
-      return t.title.toLowerCase().includes(q) || t.assignee_name.toLowerCase().includes(q) || t.project_name.toLowerCase().includes(q);
-    });
-  const sortedTasks = [...filteredTasks].sort((a, b) => {
-    const av = a[sortCol] as string | number | boolean | null;
-    const bv = b[sortCol] as string | number | boolean | null;
-    if (av == null && bv == null) return 0;
-    if (av == null) return 1;
-    if (bv == null) return -1;
-    const cmp = typeof av === 'string' && typeof bv === 'string' ? av.localeCompare(bv) : Number(av) - Number(bv);
-    return sortDir === 'asc' ? cmp : -cmp;
-  });
-
-
-  // ── ⑧ Ubicación de usuarios ────────────────────────────────────────────
-  const userLocationGroups = (() => {
-    const map = new Map<string, {
-      profile_id: string; full_name: string; avatar_url: string | null; cargo: string | null;
-      projects: { project_id: string; project_name: string; task_count: number }[];
-      total_tasks: number;
-    }>();
-    for (const r of userLocations) {
-      let entry = map.get(r.profile_id);
-      if (!entry) {
-        entry = { profile_id: r.profile_id, full_name: r.full_name, avatar_url: r.avatar_url, cargo: r.cargo, projects: [], total_tasks: 0 };
-        map.set(r.profile_id, entry);
-      }
-      entry.projects.push({ project_id: r.project_id, project_name: r.project_name, task_count: r.task_count });
-      entry.total_tasks += r.task_count;
-    }
-    return Array.from(map.values()).sort((a, b) => b.total_tasks - a.total_tasks);
-  })();
-
-  return (
-    <div className="space-y-12">
-
-      {/* ① CONTENIDO (Proceso) */}
-      <section>
-        <EficSectionHeader tag="① Contenido" title="Proceso: programas, materias, gránulos y materiales" />
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <StatTile label="Programas" value={contentOverview?.programas.total ?? 0} sub="en total" />
-          <StatTile
-            label="Materias"
-            value={overview?.asignaturas?.total ?? 0}
-            sub={`${overview?.asignaturas?.completed ?? 0} completadas (${(overview?.asignaturas?.completion_rate ?? 0).toFixed(2)}%)`}
-          />
-          <StatTile
-            label="Gránulos"
-            value={contentOverview?.temas.total ?? 0}
-            sub={`${contentOverview?.temas.completed ?? 0} completados (${(contentOverview?.temas.completion_rate ?? 0).toFixed(2)}%)`}
-          />
-          <StatTile
-            label="Materiales"
-            value={overview?.materials?.total ?? 0}
-            sub={`${overview?.materials?.completed ?? 0} completados (${(overview?.materials?.completion_rate ?? 0).toFixed(2)}%)`}
-          />
-        </div>
-      </section>
-
-      {/* ② TABLA DETALLADA DE TAREAS */}
-      <section>
-        <EficSectionHeader tag="② Tareas" title="Registro completo con tiempos por fase" />
-
-        {/* Barra de búsqueda */}
-        <div className="flex items-center gap-3 mb-4">
-          <input
-            type="text"
-            placeholder="Buscar por título, colaborador o proyecto…"
-            value={taskSearch}
-            onChange={(e) => setTaskSearch(e.target.value)}
-            className="flex-1 h-8 rounded-lg border border-border bg-background px-3 text-xs focus:outline-none focus:ring-1 focus:ring-primary/40"
-          />
-          <span className="text-xs text-muted-foreground whitespace-nowrap">{sortedTasks.length} tareas</span>
-        </div>
-
-        {loadingTasks ? (
-          <div className="h-[200px] rounded-2xl bg-muted/40 animate-pulse" />
-        ) : sortedTasks.length > 0 ? (
-          <Card className={CARD_CLASS}>
-            <CardContent className="p-0">
-              <div className="overflow-auto max-h-[480px]">
-                <table className="w-full text-[11px]" style={{ minWidth: 900 }}>
-                  <thead className="sticky top-0 bg-muted/80 backdrop-blur-sm z-10">
-                    <tr>
-                      {([
-                        { col: 'title',         label: 'Título',       align: 'left'  },
-                        { col: 'assignee_name', label: 'Colaborador',  align: 'left'  },
-                        { col: 'status_name',   label: 'Estado',       align: 'left'  },
-                        { col: 'project_key',   label: 'Proyecto',     align: 'left'  },
-                        { col: 'created_at',    label: 'Creado',       align: 'right' },
-                        { col: 'h_espera',      label: '⏳ Espera',    align: 'right' },
-                        { col: 'h_proceso',     label: '⚡ Proceso',   align: 'right' },
-                        { col: 'h_revision',    label: '🔍 Revisión',  align: 'right' },
-                        { col: 'h_ajustes',     label: '⚙ Ajustes',   align: 'right' },
-                        { col: 'h_total',       label: '📐 Total',     align: 'right' },
-                        { col: 'devoluciones',  label: 'Dev.',         align: 'right' },
-                      ] as { col: keyof TaskDetail; label: string; align: string }[]).map(({ col, label, align }) => (
-                        <th
-                          key={col}
-                          onClick={() => toggleSort(col)}
-                          className={`py-2 px-2 font-semibold text-muted-foreground border-b cursor-pointer select-none whitespace-nowrap hover:text-foreground transition-colors text-${align}`}
-                        >
-                          {label} {sortCol === col ? (sortDir === 'asc' ? '↑' : '↓') : ''}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sortedTasks.map((t) => (
-                      <tr key={t.id} className="border-b hover:bg-muted/30 transition-colors">
-                        <td className="py-1.5 px-2 font-medium max-w-[200px] truncate" title={t.title}>{t.title}</td>
-                        <td className="py-1.5 px-2 text-muted-foreground truncate max-w-[120px]">{t.assignee_name}</td>
-                        <td className="py-1.5 px-2">
-                          <span className="px-1.5 py-0.5 rounded text-white text-[10px] font-semibold" style={{ backgroundColor: t.status_color }}>
-                            {t.status_name}
-                          </span>
-                        </td>
-                        <td className="py-1.5 px-2 text-muted-foreground font-mono">{t.project_key}</td>
-                        <td className="py-1.5 px-2 text-right tabular-nums text-muted-foreground">
-                          {new Date(t.created_at).toLocaleDateString('es-CO', { day: '2-digit', month: 'short' })}
-                        </td>
-                        <td className="py-1.5 px-2 text-right tabular-nums">{t.h_espera   > 0 ? `${t.h_espera}h`   : '—'}</td>
-                        <td className="py-1.5 px-2 text-right tabular-nums">{t.h_proceso  > 0 ? `${t.h_proceso}h`  : '—'}</td>
-                        <td className="py-1.5 px-2 text-right tabular-nums">{t.h_revision > 0 ? `${t.h_revision}h` : '—'}</td>
-                        <td className="py-1.5 px-2 text-right tabular-nums">{t.h_ajustes  > 0 ? `${t.h_ajustes}h`  : '—'}</td>
-                        <td className="py-1.5 px-2 text-right tabular-nums font-bold">{t.h_total > 0 ? `${t.h_total}h` : '—'}</td>
-                        <td className="py-1.5 px-2 text-right">
-                          {t.devoluciones > 0 ? (
-                            <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">{t.devoluciones}</span>
-                          ) : '—'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </CardContent>
-          </Card>
-        ) : <EmptyState message="Sin tareas para mostrar" />}
-      </section>
-
-      {/* ③ DÓNDE TRABAJAN LOS USUARIOS */}
-      <section>
-        <EficSectionHeader tag="③ Ubicación" title="Dónde están trabajando los usuarios ahora mismo" />
-
-        {loadingUserLocations ? (
-          <div className="h-[200px] rounded-2xl bg-muted/40 animate-pulse" />
-        ) : userLocationGroups.length > 0 ? (
-          <Card className={CARD_CLASS}>
-            <CardContent className="p-0">
-              <div className="overflow-auto max-h-[520px]">
-                <table className="w-full text-[11px]">
-                  <thead className="sticky top-0 bg-muted/80 backdrop-blur-sm z-10">
-                    <tr>
-                      <th className="py-2 px-3 font-semibold text-muted-foreground border-b text-left">Usuario</th>
-                      <th className="py-2 px-3 font-semibold text-muted-foreground border-b text-left">Proyectos con tareas activas</th>
-                      <th className="py-2 px-3 font-semibold text-muted-foreground border-b text-right">Total tareas activas</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {userLocationGroups.map((u) => (
-                      <tr key={u.profile_id} className="border-b hover:bg-muted/30 transition-colors align-top">
-                        <td className="py-2 px-3">
-                          <div className="flex items-center gap-2">
-                            <Avatar className="h-6 w-6">
-                              <AvatarImage src={u.avatar_url ?? undefined} />
-                              <AvatarFallback className="text-[9px] bg-primary/10 text-primary">
-                                {u.full_name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div>
-                              <p className="font-medium leading-tight">{u.full_name}</p>
-                              {u.cargo && <p className="text-[10px] text-muted-foreground">{u.cargo}</p>}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="py-2 px-3">
-                          <div className="flex flex-wrap gap-1">
-                            {u.projects.map((p) => (
-                              <span
-                                key={p.project_id}
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-muted text-[10px] font-medium"
-                                title={p.project_name}
-                              >
-                                {p.project_name} <span className="text-muted-foreground">({p.task_count})</span>
-                              </span>
-                            ))}
-                          </div>
-                        </td>
-                        <td className="py-2 px-3 text-right tabular-nums font-bold">{u.total_tasks}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </CardContent>
-          </Card>
-        ) : <EmptyState message="Nadie tiene tareas activas asignadas ahora mismo" />}
-      </section>
-
-    </div>
   );
 }
 
@@ -2149,7 +1922,7 @@ function IndividualPerformanceTab() {
     ...resolveRange(rangeKey),
   };
 
-  const { data: personMetrics, isLoading } = useReportPersonMetrics(filters);
+  const { data: personMetrics, isLoading, isError: errorMetrics, error: metricsErr, refetch: refetchMetrics, isFetching: fetchingMetrics } = useReportPersonMetrics(filters);
   const { data: capacity } = useReportCapacityForecast({ ...filters, weeks: 4 });
 
   const members: PersonMetric[] = personMetrics?.people ?? [];
@@ -2165,7 +1938,7 @@ function IndividualPerformanceTab() {
   const enRiesgo = members.filter((m) => m.puntualidad_pct !== null && m.puntualidad_pct < 80 && m.entregas_evaluables >= 3).length;
 
   const completedChartData = activeMembers.slice(0, 10).map((m) => ({
-    name: m.full_name.split(' ')[0],
+    name: firstName(m.full_name),
     unidades: m.unidades_completadas,
     horas: m.horas_completadas,
   }));
@@ -2174,7 +1947,7 @@ function IndividualPerformanceTab() {
     .filter((m) => m.horas_completadas > 0 || m.eficiencia_horas_pct != null)
     .slice(0, 10)
     .map((m) => ({
-      name: m.full_name.split(' ')[0],
+      name: firstName(m.full_name),
       estimadas: m.horas_completadas,
       efectivas: m.eficiencia_horas_pct != null && m.eficiencia_horas_pct > 0
         ? Math.round((m.horas_completadas / (m.eficiencia_horas_pct / 100)) * 100) / 100
@@ -2191,7 +1964,10 @@ function IndividualPerformanceTab() {
   };
 
   if (isLoading) {
-    return <LoadingState />;
+    return <ReportTabSkeleton />;
+  }
+  if (errorMetrics && !personMetrics) {
+    return <ErrorState message="No se pudo cargar el rendimiento." error={metricsErr} onRetry={() => refetchMetrics()} retrying={fetchingMetrics} />;
   }
 
   const rendimientoTone = overall?.puntualidad_pct == null ? 'info' : overall.puntualidad_pct >= 90 ? 'good' : overall.puntualidad_pct >= 80 ? 'warning' : 'critical';
@@ -2287,7 +2063,7 @@ function IndividualPerformanceTab() {
         </CardHeader>
         <CardContent className="p-0">
           {activeMembers.length === 0 ? (
-            <EmptyState message="No hay datos para los filtros seleccionados" icon={Users} />
+            <NoResultsState message="No hay datos para los filtros seleccionados." />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -2316,7 +2092,7 @@ function IndividualPerformanceTab() {
                             <Avatar className="h-7 w-7">
                               <AvatarImage src={m.avatar_url ?? undefined} />
                               <AvatarFallback className="text-xs">
-                                {m.full_name.split(' ').map((n) => n[0]).slice(0, 2).join('')}
+                                {getInitials(m.full_name)}
                               </AvatarFallback>
                             </Avatar>
                             <span className="font-medium">{m.full_name}</span>
@@ -2327,10 +2103,10 @@ function IndividualPerformanceTab() {
                           {m.puntualidad_pct !== null ? `${m.puntualidad_pct}%` : '—'}
                         </td>
                         <td className="px-4 py-3 text-center text-xs">
-                          {cap ? `${cap.current.utilizacion_pct}%` : '—'}
+                          {cap ? formatOccupancyPct(memberWeeklyPctExact(cap)) : '—'}
                         </td>
                         <td className="px-4 py-3 text-center">
-                          {cap ? <CapacityWeekStrip weeks={cap.weeks} /> : '—'}
+                          {cap ? <CapacityWeekStrip weeks={cap.weeks} capacity={cap.weekly_hours_capacity} /> : '—'}
                         </td>
                         <td className="px-4 py-3 text-center">
                           <span className="font-semibold text-primary">{m.unidades_completadas}</span>
@@ -2355,7 +2131,7 @@ function IndividualPerformanceTab() {
         <Card className={CARD_CLASS}>
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-500" />
+              <AlertTriangle className="h-4 w-4 text-warning-strong" />
               Sin tareas asignadas
               <Badge variant="secondary" className="ml-1">
                 {inactiveMembers.length}
@@ -2375,11 +2151,7 @@ function IndividualPerformanceTab() {
                   <Avatar className="h-7 w-7">
                     <AvatarImage src={m.avatar_url ?? undefined} />
                     <AvatarFallback className="text-xs">
-                      {m.full_name
-                        .split(' ')
-                        .map((n) => n[0])
-                        .slice(0, 2)
-                        .join('')}
+                      {getInitials(m.full_name)}
                     </AvatarFallback>
                   </Avatar>
                   <div>
@@ -2407,12 +2179,7 @@ export default function ReportsPage() {
   return (
     <ReportsErrorBoundary>
       <div className="page-container">
-        <div className="page-header">
-          <h1 className="page-title">Reportes</h1>
-          <p className="page-description">
-            Monitoreo y analítica de la Fábrica de Contenidos
-          </p>
-        </div>
+        <PageHeader title="Reportes" description="Monitoreo y analítica de la Fábrica de Contenidos" />
 
         <Tabs defaultValue="resumen" className="space-y-8">
           <TabsList className="flex h-auto max-w-5xl flex-wrap justify-start gap-1 rounded-3xl py-1.5">
@@ -2422,7 +2189,7 @@ export default function ReportsPage() {
             <TabsTrigger value="equipo">Equipo</TabsTrigger>
             <TabsTrigger value="rendimiento">Rendimiento</TabsTrigger>
             <TabsTrigger value="capacidad">Capacidad</TabsTrigger>
-            <TabsTrigger value="eficiencia">Detalle analítico</TabsTrigger>
+            <TabsTrigger value="capacidad-operativa">Capacidad Operativa</TabsTrigger>
             <TabsTrigger value="plan-trabajo">Plan de Trabajo</TabsTrigger>
           </TabsList>
 
@@ -2431,7 +2198,7 @@ export default function ReportsPage() {
           </TabsContent>
 
           <TabsContent value="cobertura">
-            <CoberturaFabricaTab />
+            <Suspense fallback={<ReportTabSkeleton />}><CoberturaFabricaTab /></Suspense>
           </TabsContent>
 
           <TabsContent value="proyectos">
@@ -2447,15 +2214,15 @@ export default function ReportsPage() {
           </TabsContent>
 
           <TabsContent value="capacidad">
-            <CapacidadFabricaTab />
+            <Suspense fallback={<ReportTabSkeleton />}><CapacidadFabricaTab /></Suspense>
           </TabsContent>
 
-          <TabsContent value="eficiencia">
-            <TabEficiencia />
+          <TabsContent value="capacidad-operativa">
+            <Suspense fallback={<ReportTabSkeleton />}><CapacidadOperativaTab /></Suspense>
           </TabsContent>
 
           <TabsContent value="plan-trabajo">
-            <PlanDeTrabajoTab />
+            <Suspense fallback={<ReportTabSkeleton />}><PlanDeTrabajoTab /></Suspense>
           </TabsContent>
         </Tabs>
       </div>

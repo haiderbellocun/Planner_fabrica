@@ -1,3 +1,6 @@
+import { ErrorState } from '@/components/shared/StoryUI';
+import { FormSkeleton, PageHeaderSkeleton } from '@/components/shared/Skeletons';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { useState, useMemo } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -13,11 +16,11 @@ import { Loader2, Calculator, CalendarDays, Users, Clock, BookOpen, Package, Inf
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { chartColors } from '@/components/charts/chartTheme';
 
-// Work schedule constants (same as backend)
-const MON_THU_HOURS = 8.25;
-const FRIDAY_HOURS = 7.25;
-const WEEKLY_HOURS = MON_THU_HOURS * 4 + FRIDAY_HOURS; // 40.25
-const AVG_DAILY_HOURS = WEEKLY_HOURS / 5; // 8.05
+// Work schedule constants (same as backend) — 38h/week, split evenly across the 5 work days
+const MON_THU_HOURS = 7.6;
+const FRIDAY_HOURS = 7.6;
+const WEEKLY_HOURS = MON_THU_HOURS * 4 + FRIDAY_HOURS; // 38
+const AVG_DAILY_HOURS = WEEKLY_HOURS / 5; // 7.6
 
 const CARD_CLASS = 'rounded-2xl border border-border bg-card shadow-card';
 
@@ -80,13 +83,10 @@ function formatDate(date: Date): string {
 export default function ProjectCalculator() {
   const { isAdmin, isProjectLeader } = useAuth();
 
-  // Role guard: only admin and project_leader
-  if (!isAdmin && !isProjectLeader) {
-    return <Navigate to="/dashboard" replace />;
-  }
-
-  const { data: materialTypes = [], isLoading: loadingMT } = useMaterialTypes();
-  const { data: tiempos = [], isLoading: loadingTiempos } = useTiemposEstimados();
+  const { data: materialTypesData, isLoading: loadingMT, isError: errorMT, error: errMT, refetch: refetchMT, isFetching: fetchingMT } = useMaterialTypes();
+  const materialTypes = materialTypesData ?? [];
+  const { data: tiemposData, isLoading: loadingTiempos, isError: errorTiempos, error: errTiempos, refetch: refetchTiempos, isFetching: fetchingTiempos } = useTiemposEstimados();
+  const tiempos = tiemposData ?? [];
 
   const [numSubjects, setNumSubjects] = useState(5);
   const [teamSize, setTeamSize] = useState(3);
@@ -153,27 +153,42 @@ export default function ProjectCalculator() {
     };
   }, [materialTypes, quantities, numSubjects, teamSize, hoursMap, overrideHours]);
 
+  // Role guard (después de todos los hooks, para no alterar su orden): solo admin y project_leader
+  if (!isAdmin && !isProjectLeader) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   if (loadingMT || loadingTiempos) {
     return (
       <div className="page-container">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <PageHeaderSkeleton />
+        <FormSkeleton cards={2} />
+      </div>
+    );
+  }
+
+  // Sin catálogos no hay cálculo posible: se explica y se puede reintentar (los datos son de solo lectura).
+  if ((errorMT && materialTypesData === undefined) || (errorTiempos && tiemposData === undefined)) {
+    return (
+      <div className="page-container">
+        <PageHeader icon={Calculator} title="Calculadora de Proyectos" />
+        <ErrorState
+          message="No se pudieron cargar los tipos de material y los tiempos estimados necesarios para calcular."
+          error={errMT ?? errTiempos}
+          onRetry={() => { if (errorMT) refetchMT(); if (errorTiempos) refetchTiempos(); }}
+          retrying={fetchingMT || fetchingTiempos}
+        />
       </div>
     );
   }
 
   return (
     <div className="page-container">
-      <div className="page-header">
-        <h1 className="page-title flex items-center gap-2">
-          <Calculator className="h-6 w-6" />
-          Calculadora de Proyectos
-        </h1>
-        <p className="page-description">
-          Estima la duración de un proyecto según las asignaturas, materiales y equipo disponible
-        </p>
-      </div>
+      <PageHeader
+        icon={Calculator}
+        title="Calculadora de Proyectos"
+        description="Estima la duración de un proyecto según las asignaturas, materiales y equipo disponible"
+      />
 
       <div className="space-y-6">
         {/* Configuration */}
@@ -200,7 +215,7 @@ export default function ProjectCalculator() {
           <Card className={CARD_CLASS}>
             <CardContent className="pt-5 space-y-2">
               <Label htmlFor="team" className="flex items-center gap-2 text-sm font-medium">
-                <Users className="h-4 w-4 text-teal-500" />
+                <Users className="h-4 w-4 text-primary-deep" />
                 Equipo Disponible
               </Label>
               <Input
@@ -216,13 +231,13 @@ export default function ProjectCalculator() {
             </CardContent>
           </Card>
 
-          <Card className={`${CARD_CLASS} border-teal-200 bg-teal-50/50`}>
+          <Card className={`${CARD_CLASS} border-primary/40 bg-accent/50`}>
             <CardContent className="pt-5 space-y-1.5">
-              <p className="text-xs font-medium text-teal-900 flex items-center gap-1.5">
+              <p className="text-xs font-medium text-primary-deep flex items-center gap-1.5">
                 <Clock className="h-3.5 w-3.5" />
                 Jornada Laboral
               </p>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-teal-700">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-primary-deep">
                 <span>Lun-Jue:</span><span className="font-medium">{MON_THU_HOURS}h/día</span>
                 <span>Viernes:</span><span className="font-medium">{FRIDAY_HOURS}h/día</span>
                 <span>Semanal:</span><span className="font-semibold">{WEEKLY_HOURS}h</span>
@@ -306,7 +321,7 @@ export default function ProjectCalculator() {
                               [row.id]: isNaN(val) ? null : val,
                             }));
                           }}
-                          className={`h-8 w-20 text-center mx-auto ${!row.hasEstimation ? 'border-amber-300' : ''}`}
+                          className={`h-8 w-20 text-center mx-auto ${!row.hasEstimation ? 'border-warning/30' : ''}`}
                         />
                       </td>
                       <td className="py-2.5 px-2 text-center">
@@ -320,13 +335,13 @@ export default function ProjectCalculator() {
                         {row.cargos.length > 0 ? (
                           <div className="flex flex-wrap gap-1">
                             {row.cargos.map(c => (
-                              <Badge key={c.cargo} variant="secondary" className="text-[10px] py-0 px-1.5">
+                              <Badge key={c.cargo} variant="secondary" className="text-2xs py-0 px-1.5">
                                 {c.cargo}: {c.horas}h
                               </Badge>
                             ))}
                           </div>
                         ) : (
-                          <span className="text-xs text-amber-500">Sin datos</span>
+                          <span className="text-xs text-warning-strong">Sin datos</span>
                         )}
                       </td>
                     </tr>
@@ -417,9 +432,9 @@ export default function ProjectCalculator() {
 
             {/* Warnings */}
             {results.materialsWithoutEstimation > 0 && (
-              <Card className={`${CARD_CLASS} border-amber-200 bg-amber-50/50`}>
-                <CardContent className="py-3 text-xs text-amber-800 flex items-center gap-2">
-                  <Info className="h-4 w-4 text-amber-500 flex-shrink-0" />
+              <Card className={`${CARD_CLASS} border-warning/30 bg-warning/10`}>
+                <CardContent className="py-3 text-xs text-warning-strong flex items-center gap-2">
+                  <Info className="h-4 w-4 text-warning-strong flex-shrink-0" />
                   <span>
                     <strong>{results.materialsWithoutEstimation}</strong> tipo(s) de material no tienen tiempos estimados en el sistema.
                     Puedes editar la columna "Hrs/Unid." manualmente para incluirlos en el cálculo.
@@ -454,9 +469,9 @@ function ResultCard({ label, value, sublabel, color }: {
   return (
     <Card className={CARD_CLASS}>
       <CardContent className="pt-4 pb-3 text-center">
-        <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1">{label}</p>
+        <p className="text-2xs text-muted-foreground font-medium mb-1">{label}</p>
         <p className="text-xl font-bold" style={{ color }}>{value}</p>
-        <p className="text-[10px] text-muted-foreground mt-0.5">{sublabel}</p>
+        <p className="text-2xs text-muted-foreground mt-0.5">{sublabel}</p>
       </CardContent>
     </Card>
   );

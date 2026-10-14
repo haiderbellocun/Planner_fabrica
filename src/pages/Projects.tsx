@@ -1,4 +1,9 @@
-import { useState, useMemo } from 'react';
+import { Suspense, lazy } from 'react';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { CardGridSkeleton } from '@/components/shared/Skeletons';
+import { EmptyState, ErrorState, NoResultsState, RefetchError } from '@/components/shared/StoryUI';
+import { parseDateOnly } from '@/lib/dates';
+import { useState, useMemo, useEffect } from 'react';
 import { useProjects, usePinProject, useUnpinProject } from '@/hooks/useProjects';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -6,10 +11,12 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Plus, FolderKanban, Loader2, X, CalendarClock, Pin } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { CreateProjectWizard } from '@/components/project/CreateProjectWizard';
 import { VirtualizacionToggle } from '@/components/project/VirtualizacionToggle';
 import { cn } from '@/lib/utils';
 import { PROJECT_STATUS_BADGES } from '@/lib/projectStatus';
+
+// El asistente (≈1.200 líneas) se descarga la primera vez que se abre y luego se mantiene montado.
+const CreateProjectWizard = lazy(() => import('@/components/project/CreateProjectWizard').then((m) => ({ default: m.CreateProjectWizard })));
 
 const TIPO_LABELS: Record<string, string> = {
   profesional:  'Profesional',
@@ -19,10 +26,10 @@ const TIPO_LABELS: Record<string, string> = {
 };
 
 const TIPO_COLORS: Record<string, string> = {
-  profesional: 'bg-blue-100 text-blue-700 border-blue-200',
-  diplomado:   'bg-amber-100 text-amber-700 border-amber-200',
-  maestria:    'bg-orange-100 text-orange-700 border-orange-200',
-  doctorado:   'bg-emerald-100 text-emerald-700 border-emerald-200',
+  profesional: 'bg-info/15 text-info-strong border-info/30',
+  diplomado:   'bg-warning/15 text-warning-strong border-warning/30',
+  maestria:    'bg-coral/15 text-warning-strong border-coral/30',
+  doctorado:   'bg-success/15 text-success-strong border-success/30',
 };
 
 const MONTH_NAMES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
@@ -32,17 +39,20 @@ function formatEndDate(dateStr: string | null | undefined): string | null {
   // end_date can arrive as a plain "YYYY-MM-DD" or a full ISO timestamp — slice to
   // the date part first, otherwise appending T00:00:00 to a timestamp that already
   // has a time component produces an invalid date (renders as "NaN undefined NaN").
-  const d = new Date(dateStr.slice(0, 10) + 'T00:00:00');
-  if (Number.isNaN(d.getTime())) return null;
+  const d = parseDateOnly(dateStr);
+  if (!d || Number.isNaN(d.getTime())) return null;
   return `${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
 }
 
 export default function ProjectsPage() {
-  const { data: projects = [], isLoading } = useProjects();
+  const { data: projectsData, isLoading, isError, error, refetch, isFetching } = useProjects();
+  const projects = projectsData ?? [];
   const { user } = useAuth();
   const pinProject = usePinProject();
   const unpinProject = useUnpinProject();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [wizardOpened, setWizardOpened] = useState(false);
+  useEffect(() => { if (dialogOpen) setWizardOpened(true); }, [dialogOpen]);
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterTipo, setFilterTipo]     = useState<string>('all');
   const [filterMonth, setFilterMonth]   = useState<number>(-1); // -1 = todos
@@ -76,7 +86,8 @@ export default function ProjectsPage() {
   const availableMonths = useMemo(() => {
     const months = new Set<number>();
     baseProjects.forEach((p) => {
-      if (p.end_date) months.add(new Date(p.end_date).getMonth());
+      const end = parseDateOnly(p.end_date);
+      if (end) months.add(end.getMonth());
     });
     return [...months].sort((a, b) => a - b);
   }, [baseProjects]);
@@ -86,7 +97,7 @@ export default function ProjectsPage() {
     baseProjects.filter((p) => {
       if (filterStatus !== 'all' && p.status !== filterStatus) return false;
       if (filterTipo !== 'all' && p.tipo_programa !== filterTipo) return false;
-      if (filterMonth !== -1 && p.end_date && new Date(p.end_date).getMonth() !== filterMonth) return false;
+      if (filterMonth !== -1 && p.end_date && parseDateOnly(p.end_date)?.getMonth() !== filterMonth) return false;
       if (filterVirt === 'yes' && p.es_virtualizacion !== true) return false;
       if (filterVirt === 'no' && p.es_virtualizacion !== false) return false;
       if (filterVirt === 'unset' && p.es_virtualizacion !== null) return false;
@@ -100,29 +111,38 @@ export default function ProjectsPage() {
 
   if (isLoading) {
     return (
-      <div className="page-container flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="page-container">
+        <CardGridSkeleton />
+      </div>
+    );
+  }
+
+  // Fallo de la API: no se muestra «No hay proyectos» (sería falso).
+  if (isError && projectsData === undefined) {
+    return (
+      <div className="page-container">
+        <ErrorState message="No se pudieron cargar los proyectos." error={error} onRetry={() => refetch()} retrying={isFetching} />
       </div>
     );
   }
 
   return (
     <div className="page-container">
-      <div className="page-header flex items-center justify-between">
-        <div>
-          <h1 className="page-title">Proyectos</h1>
-          <p className="page-description">Gestiona todos tus proyectos</p>
-        </div>
-        {canCreateProject && (
+      <PageHeader
+        title="Proyectos"
+        description="Gestiona todos tus proyectos"
+        actions={canCreateProject && (
           <Button onClick={() => setDialogOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
             Nuevo Proyecto
           </Button>
         )}
-      </div>
+      />
 
-      {canCreateProject && (
-        <CreateProjectWizard open={dialogOpen} onOpenChange={setDialogOpen} />
+      {canCreateProject && (wizardOpened || dialogOpen) && (
+        <Suspense fallback={null}>
+          <CreateProjectWizard open={dialogOpen} onOpenChange={setDialogOpen} />
+        </Suspense>
       )}
 
       {/* ── Filter bar ── */}
@@ -135,7 +155,7 @@ export default function ProjectsPage() {
             className={cn(
               'px-3 py-1.5 rounded-full text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1',
               filterStatus === s
-                ? 'bg-primary text-white border-primary'
+                ? 'bg-primary text-primary-foreground border-primary'
                 : 'bg-white text-muted-foreground border-border hover:border-primary/40'
             )}
           >
@@ -153,8 +173,8 @@ export default function ProjectsPage() {
             className={cn(
               'px-3 py-1.5 rounded-full text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1',
               filterTipo === t
-                ? 'bg-teal-500 text-white border-teal-500'
-                : 'bg-white text-muted-foreground border-border hover:border-teal-400'
+                ? 'bg-primary text-primary-foreground border-primary'
+                : 'bg-white text-muted-foreground border-border hover:border-primary/40'
             )}
           >
             {TIPO_LABELS[t] ?? t}
@@ -175,8 +195,8 @@ export default function ProjectsPage() {
             className={cn(
               'px-3 py-1.5 rounded-full text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1',
               filterVirt === v
-                ? 'bg-teal-600 text-white border-teal-600'
-                : 'bg-white text-muted-foreground border-border hover:border-teal-400'
+                ? 'bg-primary text-primary-foreground border-primary'
+                : 'bg-white text-muted-foreground border-border hover:border-primary/40'
             )}
           >
             {label}
@@ -193,8 +213,8 @@ export default function ProjectsPage() {
             className={cn(
               'px-3 py-1.5 rounded-full text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1',
               filterMonth === m
-                ? 'bg-amber-400 text-white border-amber-400'
-                : 'bg-white text-muted-foreground border-border hover:border-amber-300'
+                ? 'bg-primary text-primary-foreground border-primary'
+                : 'bg-white text-muted-foreground border-border hover:border-warning/30'
             )}
           >
             {MONTH_NAMES[m]}
@@ -211,7 +231,11 @@ export default function ProjectsPage() {
         )}
       </div>
 
-      {visibleProjects.length === 0 ? (
+      {isError && <RefetchError error={error} onRetry={() => refetch()} retrying={isFetching} />}
+
+      {visibleProjects.length === 0 && hasFilters && baseProjects.length > 0 ? (
+        <NoResultsState message="Ningún proyecto coincide con los filtros seleccionados." onClear={clearFilters} />
+      ) : visibleProjects.length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-center justify-center py-12">
             <FolderKanban className="h-12 w-12 text-muted-foreground mb-4" />
@@ -239,17 +263,20 @@ export default function ProjectsPage() {
             const isCompleted = project.status === 'completed';
 
             return (
-              <Link key={project.id} to={`/projects/${project.id}`}>
-                <Card className="h-full hover:shadow-md hover:border-primary/20 transition-all cursor-pointer overflow-hidden">
+              // Enlace "estirado" sobre el nombre: la tarjeta entera es clicable sin anidar botones dentro de <a>.
+              <div key={project.id} className="relative h-full">
+                <Card className="h-full hover:shadow-floating hover:border-primary/20 transition-[box-shadow,border-color] overflow-hidden focus-within:ring-2 focus-within:ring-ring">
                   <CardContent className="p-5 flex flex-col gap-3 h-full">
 
                     {/* Row 1: badges */}
                     <div className="flex items-center gap-2 flex-wrap">
                       <button
                         type="button"
+                        aria-pressed={!!project.is_pinned}
+                        aria-label={project.is_pinned ? `Desfijar proyecto ${project.name}` : `Fijar proyecto ${project.name}`}
                         className={cn(
-                          'p-0.5 rounded hover:bg-muted transition-colors',
-                          project.is_pinned ? 'text-amber-500' : 'text-muted-foreground/50'
+                          'relative z-10 inline-flex h-8 w-8 items-center justify-center rounded hover:bg-muted transition-colors',
+                          project.is_pinned ? 'text-warning-strong' : 'text-muted-foreground/50'
                         )}
                         title={project.is_pinned ? 'Desfijar proyecto' : 'Fijar proyecto'}
                         onClick={(e) => {
@@ -262,17 +289,17 @@ export default function ProjectsPage() {
                       </button>
                       <Badge variant="secondary" className="font-mono text-xs">{project.key}</Badge>
                       {project.tipo_programa && (
-                        <span className={cn('text-[11px] font-medium px-2 py-0.5 rounded-full border', TIPO_COLORS[project.tipo_programa] ?? 'bg-gray-100 text-gray-600 border-gray-200')}>
+                        <span className={cn('text-2xs font-medium px-2 py-0.5 rounded-full border', TIPO_COLORS[project.tipo_programa] ?? 'bg-muted text-muted-foreground border-border')}>
                           {TIPO_LABELS[project.tipo_programa] ?? project.tipo_programa}
                         </span>
                       )}
-                      <VirtualizacionToggle project={project} />
+                      <span className="relative z-10"><VirtualizacionToggle project={project} /></span>
                       {(() => {
                         const statusBadge = PROJECT_STATUS_BADGES[project.status as keyof typeof PROJECT_STATUS_BADGES];
                         if (!statusBadge) return null;
                         const StatusIcon = statusBadge.icon;
                         return (
-                          <span className={cn('ml-auto flex items-center gap-1 text-[11px] font-medium', statusBadge.textClassName)}>
+                          <span className={cn('ml-auto flex items-center gap-1 text-2xs font-medium', statusBadge.textClassName)}>
                             <StatusIcon className="h-3.5 w-3.5" /> {statusBadge.label}
                           </span>
                         );
@@ -285,7 +312,12 @@ export default function ProjectsPage() {
                         <FolderKanban className="h-4.5 w-4.5 text-primary" />
                       </div>
                       <div className="min-w-0">
-                        <p className="font-semibold text-sm leading-snug line-clamp-1">{project.name}</p>
+                        <Link
+                          to={`/projects/${project.id}`}
+                          className="font-semibold text-sm leading-snug line-clamp-1 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+                        >
+                          {project.name}
+                        </Link>
                         <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
                           {project.description || 'Sin descripción'}
                         </p>
@@ -302,7 +334,7 @@ export default function ProjectsPage() {
                       </div>
                       <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
                         <div
-                          className={cn('h-full rounded-full transition-all', isCompleted ? 'bg-emerald-500' : 'bg-primary')}
+                          className={cn('h-full rounded-full transition-[width]', isCompleted ? 'bg-success' : 'bg-primary')}
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -320,7 +352,7 @@ export default function ProjectsPage() {
 
                   </CardContent>
                 </Card>
-              </Link>
+              </div>
             );
           })}
         </div>

@@ -2,7 +2,8 @@
 // Base URL must be set via VITE_API_URL (e.g. in .env.production or .env)
 
 export const apiBaseUrl = import.meta.env.VITE_API_URL ?? '';
-const TOKEN_KEY = 'taskflow_token';
+import { ApiRequestError } from '@/lib/apiError';
+import { TOKEN_KEY, handleAccountDisabled, isAccountDisabledResponse } from '@/lib/session';
 
 interface ApiError {
   error: string;
@@ -23,7 +24,8 @@ class ApiClient {
       const error: ApiError = await response.json().catch(() => ({
         error: `HTTP ${response.status}: ${response.statusText}`,
       }));
-      throw new Error(error.error || 'Request failed');
+      if (isAccountDisabledResponse(response.status, error)) handleAccountDisabled();
+      throw new ApiRequestError(error.error || 'Request failed', response.status);
     }
 
     // Handle 204 No Content

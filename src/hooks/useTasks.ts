@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { Task, TaskStatus, Profile } from '@/types/database';
 import { TaskFilters, taskFiltersToQuery } from '@/lib/taskFilters';
@@ -25,6 +25,9 @@ export function useTasks(projectId: string | undefined, filters?: TaskFilters) {
   return useQuery({
     // No filters -> key identical to before, so every existing caller/invalidation is unaffected.
     queryKey: qs ? ['tasks', projectId, qs] : ['tasks', projectId],
+    // Al cambiar filtros se mantiene la lista anterior (atenuada) en vez de volver al esqueleto, pero
+    // SOLO si es del mismo proyecto: nunca se muestran tareas de otro proyecto mientras carga.
+    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey?.[1] === projectId ? prev : undefined),
     queryFn: async (): Promise<TaskWithDetails[]> => {
       if (!projectId) return [];
       const tasks = await api.get<TaskWithDetails[]>(`/api/projects/${projectId}/tasks${qs ? `?${qs}` : ''}`);
@@ -38,7 +41,6 @@ export function useTasks(projectId: string | undefined, filters?: TaskFilters) {
       return tasks;
     },
     enabled: !!projectId,
-    placeholderData: keepPreviousData,
   });
 }
 
@@ -65,13 +67,40 @@ export function useTask(taskId: string | undefined) {
   });
 }
 
+/** Fila de GET /api/tasks/:id/history (ver tasksController.getTaskHistory). */
+export interface TaskHistoryEntry {
+  id: string;
+  task_id: string;
+  from_status_id: string | null;
+  to_status_id: string;
+  changed_by: string | null;
+  started_at: string;
+  ended_at: string | null;
+  duration_seconds: number | null;
+  created_at: string;
+  from_status: { name: string; color: string } | null;
+  to_status: { name: string; color: string };
+  changed_by_profile: { id: string; full_name: string | null; avatar_url: string | null } | null;
+}
+
+/** Fila de GET /api/tasks/:id/activity (ver tasksController.getTaskActivity). */
+export interface TaskActivityEntry {
+  id: string;
+  task_id: string;
+  action: string;
+  field_name: string | null;
+  old_value: string | null;
+  new_value: string | null;
+  created_at: string;
+  performed_by_profile: { id?: string; full_name: string | null; avatar_url: string | null } | null;
+}
+
 export function useTaskHistory(taskId: string | undefined) {
   return useQuery({
     queryKey: ['task-history', taskId],
-    queryFn: async () => {
+    queryFn: async (): Promise<TaskHistoryEntry[]> => {
       if (!taskId) return [];
-      const history = await api.get(`/api/tasks/${taskId}/history`);
-      return history;
+      return await api.get<TaskHistoryEntry[]>(`/api/tasks/${taskId}/history`);
     },
     enabled: !!taskId,
   });
@@ -80,10 +109,9 @@ export function useTaskHistory(taskId: string | undefined) {
 export function useTaskActivityLog(taskId: string | undefined) {
   return useQuery({
     queryKey: ['task-activity', taskId],
-    queryFn: async () => {
+    queryFn: async (): Promise<TaskActivityEntry[]> => {
       if (!taskId) return [];
-      const activity = await api.get(`/api/tasks/${taskId}/activity`);
-      return activity;
+      return await api.get<TaskActivityEntry[]>(`/api/tasks/${taskId}/activity`);
     },
     enabled: !!taskId,
   });
@@ -209,8 +237,8 @@ export function useUpdateTaskStatus() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ taskId, statusId, projectId }: { taskId: string; statusId: string; projectId?: string }) => {
-      const task = await api.patch<Task>(`/api/tasks/${taskId}/status`, { status_id: statusId });
+    mutationFn: async ({ taskId, statusId, projectId, dueDate }: { taskId: string; statusId: string; projectId?: string; dueDate?: string }) => {
+      const task = await api.patch<Task>(`/api/tasks/${taskId}/status`, { status_id: statusId, ...(dueDate ? { due_date: dueDate } : {}) });
       return { ...task, project_id: projectId || task.project_id };
     },
     onSuccess: (task) => {

@@ -10,17 +10,22 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { CHART_COLORS, formatHours } from '@/components/reports/ReportCharts';
 import { chartColors } from '@/components/charts/chartTheme';
-import { SectionHeader, LoadingState, EmptyState } from '@/components/shared/StoryUI';
+import { SectionHeader, LoadingState, EmptyState, ErrorState } from '@/components/shared/StoryUI';
+import { ReportTabSkeleton } from '@/components/shared/Skeletons';
 import { cn } from '@/lib/utils';
+import { totalOccupancy } from '@/lib/capacityMetrics';
+import { TotalOccupancyCard } from '@/components/reports/TotalOccupancyCard';
+import { useFactoryOccupancy } from '@/hooks/useFactoryOccupancy';
 import {
   useReportProjectUtilization,
   useReportProjectUtilizationDetail,
   useReportProductionCapacity,
   useReportPeopleWorkload,
+  useReportCapacityForecast,
   type RiskLevel,
 } from '@/hooks/useReports';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card shadow-[0_2px_8px_rgba(0,0,0,0.04)]';
+const CARD_CLASS = 'rounded-2xl border border-border bg-card shadow-card';
 
 const LOAD_COPY: Record<RiskLevel, string> = {
   available: 'Tiene espacio',
@@ -60,27 +65,20 @@ function levelColor(level: RiskLevel): string {
   }
 }
 
-function bandFor(pct: number): RiskLevel {
-  if (pct >= 100) return 'over';
-  if (pct >= 90) return 'warning';
-  if (pct < 50) return 'available';
-  return 'ok';
-}
-
 function formatLoad(hours: number): string {
   if (hours <= 0) return '0h';
   return formatHours(hours);
 }
 
 function CapacityGauge({ pct }: { pct: number }) {
-  const level = bandFor(pct);
-  const color = riskColorHex(levelColor(level));
+  // Carga acumulada: indicador independiente, sin bandas de ocupación semanal (color neutro).
+  const color = CHART_COLORS.teal;
   const radius = 44;
   const circumference = 2 * Math.PI * radius;
   const progress = Math.min(Math.max(pct, 0), 100);
 
   return (
-    <div className="relative h-32 w-32 shrink-0" role="img" aria-label={`${pct}% de ocupación de la fábrica`}>
+    <div className="relative h-32 w-32 shrink-0" role="img" aria-label={`${pct}% de ocupación total de la fábrica`}>
       <svg viewBox="0 0 112 112" className="h-full w-full -rotate-90" aria-hidden>
         <circle cx="56" cy="56" r={radius} fill="none" stroke="hsl(var(--muted))" strokeWidth="10" />
         <circle
@@ -97,7 +95,7 @@ function CapacityGauge({ pct }: { pct: number }) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-2xl font-bold tabular-nums">{pct}%</span>
-        <span className="text-[10px] font-medium text-muted-foreground">ocupación</span>
+        <span className="text-2xs font-medium text-muted-foreground">ocupación total</span>
       </div>
     </div>
   );
@@ -107,10 +105,12 @@ function CapacityExplanation({
   pendingHours,
   weekHours,
   pct,
+  weeks,
 }: {
   pendingHours: number;
   weekHours: number;
   pct: number;
+  weeks: number;
 }) {
   const levels = [
     { icon: UserRound, title: 'Persona', description: 'Sus horas pendientes ÷ su capacidad semanal' },
@@ -119,7 +119,7 @@ function CapacityExplanation({
   ];
 
   return (
-    <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+    <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-card">
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_auto] gap-6 p-5 bg-gradient-to-br from-primary/10 via-card to-card">
         <div className="space-y-4">
           <div className="flex items-start gap-3">
@@ -136,24 +136,25 @@ function CapacityExplanation({
 
           <div className="flex flex-wrap items-center gap-2 text-center">
             <div className="rounded-xl border border-border bg-background px-4 py-2.5">
-              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Horas pendientes</p>
+              <p className="text-2xs text-muted-foreground">Horas pendientes</p>
               <p className="text-lg font-bold tabular-nums">{formatLoad(pendingHours)}</p>
             </div>
             <span className="text-xl font-semibold text-muted-foreground">÷</span>
             <div className="rounded-xl border border-border bg-background px-4 py-2.5">
-              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Capacidad semanal</p>
+              <p className="text-2xs text-muted-foreground">Capacidad semanal</p>
               <p className="text-lg font-bold tabular-nums">{formatLoad(weekHours)}</p>
             </div>
             <span className="text-xl font-semibold text-muted-foreground">× 100 =</span>
-            <div className="rounded-xl bg-primary px-4 py-2.5 text-primary-foreground shadow-sm">
-              <p className="text-[10px] uppercase tracking-wide opacity-75">Ocupación</p>
-              <p className="text-lg font-bold tabular-nums">{pct}%</p>
+            <div className="rounded-xl bg-primary px-4 py-2.5 text-primary-foreground shadow-card" data-testid="ocupacion-total-formula">
+              <p className="text-2xs opacity-75">Ocupación total</p>
+              <p className="text-lg font-bold tabular-nums">{pct}% <span className="text-xs font-medium">≈ {weeks} {weeks === 1 ? 'semana' : 'semanas'}</span></p>
             </div>
           </div>
 
-          <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs leading-relaxed text-amber-900">
-            <span className="font-semibold">Importante:</span> aquí “pendiente” incluye todo el backlog sin completar,
-            aunque venza después. Por eso 200% significa aproximadamente dos semanas de trabajo acumulado.
+          <div className="rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-xs leading-relaxed text-warning-strong">
+            <span className="font-semibold">Importante:</span> la ocupación total incluye todo el backlog sin completar,
+            aunque venza después, frente a la capacidad de una semana. Por eso 200% significa aproximadamente dos semanas de
+            trabajo acumulado. No es la ocupación de esta semana y no se clasifica con las bandas de ocupación semanal.
           </div>
         </div>
 
@@ -170,7 +171,7 @@ function CapacityExplanation({
             </div>
             <div>
               <p className="text-xs font-semibold">{index + 1} · {title}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">{description}</p>
+              <p className="text-2xs text-muted-foreground mt-0.5 leading-relaxed">{description}</p>
             </div>
           </div>
         ))}
@@ -178,18 +179,18 @@ function CapacityExplanation({
 
       <div className="border-t border-border px-5 py-3 space-y-2.5">
         <div className="grid grid-cols-[5fr_4fr_1fr_1fr] h-2.5 overflow-hidden rounded-full">
-          <div className="bg-sky-500" />
-          <div className="bg-emerald-500" />
-          <div className="bg-amber-400" />
-          <div className="bg-red-500" />
+          <div className="bg-info" />
+          <div className="bg-success" />
+          <div className="bg-warning" />
+          <div className="bg-destructive" />
         </div>
-        <div className="flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-muted-foreground">
-          <span><b className="text-sky-700">&lt; 50%</b> tiene espacio</span>
-          <span><b className="text-emerald-700">50–89%</b> cabe esta semana</span>
-          <span><b className="text-amber-700">90–99%</b> casi llena</span>
-          <span><b className="text-red-700">≥ 100%</b> necesita más de una semana</span>
+        <div className="flex flex-wrap gap-x-5 gap-y-1 text-2xs text-muted-foreground">
+          <span><b className="text-info-strong">&lt; 50%</b> tiene espacio</span>
+          <span><b className="text-success-strong">50–89%</b> cabe esta semana</span>
+          <span><b className="text-warning-strong">90–99%</b> casi llena</span>
+          <span><b className="text-destructive-strong">≥ 100%</b> necesita más de una semana</span>
         </div>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-2xs text-muted-foreground">
           Los porcentajes de proyectos no se suman: una misma persona puede participar en varios proyectos.
           Las tareas sin horas estimadas no aumentan el porcentaje.
         </p>
@@ -207,11 +208,14 @@ function LoadMeter({
   pendingHours,
   weekHours,
   level,
+  note,
 }: {
   pct: number | null;
   pendingHours: number;
   weekHours: number;
-  level: RiskLevel;
+  /** `neutral` = carga acumulada de la fábrica: sin banda de estado, solo su equivalencia en semanas (`note`). */
+  level: RiskLevel | 'neutral';
+  note?: string;
 }) {
   const known = pct != null && weekHours > 0;
   const fill = known ? Math.min(pct, 100) : 0;
@@ -229,11 +233,11 @@ function LoadMeter({
       <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden" aria-hidden>
         <div
           className="h-full rounded-full"
-          style={{ width: `${fill}%`, backgroundColor: riskColorHex(levelColor(level)) }}
+          style={{ width: `${fill}%`, backgroundColor: level === 'neutral' ? CHART_COLORS.teal : riskColorHex(levelColor(level)) }}
         />
       </div>
-      <p className="text-[11px] font-medium">
-        {known ? LOAD_COPY[level] : 'No hay horas de equipo para comparar'}
+      <p className="text-2xs font-medium">
+        {known ? (level === 'neutral' ? note : LOAD_COPY[level]) : 'No hay horas de equipo para comparar'}
         {overflow > 0 ? ` · sobran ${formatLoad(overflow)} para otra semana` : ''}
       </p>
     </div>
@@ -249,11 +253,11 @@ function AvatarStack({ people, max = 5 }: { people: { id: string; full_name: str
       {shown.map(p => (
         <Avatar key={p.id} className="h-6 w-6 border-2 border-card shrink-0" title={p.full_name}>
           <AvatarImage src={p.avatar_url || ''} />
-          <AvatarFallback className="text-[9px]">{initials(p.full_name)}</AvatarFallback>
+          <AvatarFallback className="text-2xs">{initials(p.full_name)}</AvatarFallback>
         </Avatar>
       ))}
       {extra > 0 && (
-        <span className="h-6 min-w-6 px-1 rounded-full border-2 border-card bg-muted text-[9px] font-semibold flex items-center justify-center text-muted-foreground">
+        <span className="h-6 min-w-6 px-1 rounded-full border-2 border-card bg-muted text-2xs font-semibold flex items-center justify-center text-muted-foreground">
           +{extra}
         </span>
       )}
@@ -262,9 +266,12 @@ function AvatarStack({ people, max = 5 }: { people: { id: string; full_name: str
 }
 
 export function CapacidadFabricaTab() {
-  const { data, isLoading } = useReportProjectUtilization();
-  const { data: production, isLoading: loadingProduction } = useReportProductionCapacity();
-  const { data: workload, isLoading: loadingWorkload } = useReportPeopleWorkload();
+  const { data, isLoading, isError, error, refetch, isFetching } = useReportProjectUtilization();
+  const factory = useFactoryOccupancy();
+  // Mismo endpoint y misma clave de caché que Reportes › Equipo y Capacidad Operativa (sin filtros).
+  const { data: forecast, isLoading: loadingForecast, isError: errorForecast, error: errForecast, refetch: refetchForecast, isFetching: fetchingForecast } = useReportCapacityForecast({ weeks: 4 });
+  const { data: production, isLoading: loadingProduction, isError: errorProduction, error: errProduction, refetch: refetchProduction, isFetching: fetchingProduction } = useReportProductionCapacity();
+  const { data: workload, isLoading: loadingWorkload, isError: errorWorkload, error: errWorkload, refetch: refetchWorkload, isFetching: fetchingWorkload } = useReportPeopleWorkload();
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { data: detail, isLoading: loadingDetail } = useReportProjectUtilizationDetail(selectedProjectId);
@@ -313,27 +320,45 @@ export function CapacidadFabricaTab() {
       .sort((a, b) => (b.utilization_pct ?? -1) - (a.utilization_pct ?? -1));
   }, [data, search, teamByProject]);
 
-  if (isLoading || loadingProduction || loadingWorkload) {
-    return <LoadingState label="Cargando cumplimiento de fábrica..." />;
+  if (isLoading || loadingProduction || loadingWorkload || loadingForecast) {
+    return <ReportTabSkeleton />;
   }
 
-  if (!data) {
-    return <EmptyState message="No se pudo cargar la información de capacidad." />;
+  // Cualquiera de las tres consultas fallidas sin datos deja la pestaña sin base de cálculo: se explica y se reintenta.
+  if ((isError && !data) || (errorProduction && !production) || (errorWorkload && !workload) || (errorForecast && !forecast)) {
+    return (
+      <ErrorState
+        message="No se pudo cargar la capacidad de fábrica."
+        error={error ?? errProduction ?? errWorkload ?? errForecast}
+        onRetry={() => { if (isError) refetch(); if (errorProduction) refetchProduction(); if (errorWorkload) refetchWorkload(); if (errorForecast) refetchForecast(); }}
+        retrying={isFetching || fetchingProduction || fetchingWorkload || fetchingForecast}
+      />
+    );
+  }
+
+  if (!data || !forecast) {
+    return <EmptyState message="No hay información de capacidad para mostrar." />;
   }
 
   const { summary } = data;
   const direct = production?.direct;
   const indirect = production?.indirect;
-  const factoryLevel = bandFor(summary.utilizacion_pct_fabrica);
+  // Población común (personas activas con cargo) para la ocupación total; lo pendiente de
+  // personas inactivas, sin cargo o sin responsable se conserva aparte en `fueraDeCapacidad`.
+  // Misma fuente que Capacidad Operativa (hook compartido); el respaldo solo cubre el instante previo a tener datos.
+  const acc = factory.total ?? totalOccupancy([]);
   const busyPeople = filteredPeople.filter(p => p.projects.length > 0);
   const freePeople = filteredPeople.filter(p => p.projects.length === 0);
 
   return (
     <div className="space-y-8">
+      <TotalOccupancyCard total={acc} />
+
       <CapacityExplanation
-        pendingHours={summary.horas_pendientes_fabrica}
-        weekHours={summary.capacidad_semanal_fabrica}
-        pct={summary.utilizacion_pct_fabrica}
+        pendingHours={acc.horasActivas}
+        weekHours={acc.capacidadSemanal}
+        pct={acc.pct}
+        weeks={acc.semanas}
       />
 
       <div className="relative w-full sm:w-80">
@@ -381,7 +406,7 @@ export function CapacidadFabricaTab() {
                         key={proj.project_id}
                         type="button"
                         onClick={() => openProject(proj.project_id)}
-                        className="text-[11px] px-2 py-1 rounded-full border border-border bg-background hover:bg-primary/10 hover:border-primary/40 transition-colors text-left"
+                        className="text-2xs px-2 py-1 rounded-full border border-border bg-background hover:bg-primary/10 hover:border-primary/40 transition-colors text-left"
                         title={`${proj.tareas_pendientes} tareas pendientes`}
                       >
                         <span className="font-medium">{proj.project_name}</span>
@@ -437,16 +462,16 @@ export function CapacidadFabricaTab() {
       <section id="cumplimiento-fabrica" className="scroll-mt-4">
         <SectionHeader tag="3 · Macro" title="Todos los proyectos son la fábrica" />
         <p className="text-xs text-muted-foreground -mt-3 mb-4">
-          La misma cuenta, sumada. {summary.personas_con_pendientes} de {summary.n_personas_fabrica} personas tienen trabajo pendiente
-          y ese grupo está al {summary.utilizacion_pct_equipo_ocupado}% de su semana.
+          La misma cuenta, sumada: ocupación total ({acc.pct}% ≈ {acc.semanas} {acc.semanas === 1 ? 'semana' : 'semanas'} de trabajo). {summary.personas_con_pendientes} de {summary.n_personas_fabrica} personas tienen trabajo pendiente.
         </p>
         <Card className={CARD_CLASS}>
           <CardContent className="py-4 px-4 space-y-4">
             <LoadMeter
-              pct={summary.utilizacion_pct_fabrica}
-              pendingHours={summary.horas_pendientes_fabrica}
-              weekHours={summary.capacidad_semanal_fabrica}
-              level={factoryLevel}
+              pct={acc.pct}
+              pendingHours={acc.horasActivas}
+              weekHours={acc.capacidadSemanal}
+              level="neutral"
+              note={`≈ ${acc.semanas} ${acc.semanas === 1 ? 'semana' : 'semanas'} de trabajo acumulado frente a la capacidad de una semana`}
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="rounded-xl border border-border p-3 space-y-2">
@@ -463,7 +488,7 @@ export function CapacidadFabricaTab() {
                 {direct && direct.by_cargo.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {direct.by_cargo.map(c => (
-                      <Badge key={c.cargo} variant="outline" className="text-[11px]">
+                      <Badge key={c.cargo} variant="outline" className="text-2xs">
                         {c.cargo} · {c.n_personas}
                       </Badge>
                     ))}
@@ -488,7 +513,7 @@ export function CapacidadFabricaTab() {
       </section>
 
       <Dialog open={drawerOpen} onOpenChange={setDrawerOpen}>
-        <DialogContent className="sm:max-w-[520px] sm:ml-auto sm:mr-4 w-full h-[90vh] flex flex-col p-0 border-l shadow-xl">
+        <DialogContent className="sm:max-w-[520px] sm:ml-auto sm:mr-4 w-full h-[90vh] flex flex-col p-0 border-l shadow-floating">
           <DialogHeader className="px-4 pt-4 pb-2 border-b">
             <DialogTitle className="text-base">{detail?.project.name || 'Detalle de proyecto'}</DialogTitle>
             <DialogDescription className="text-xs">La semana del equipo y las tareas que la ocupan.</DialogDescription>
@@ -507,7 +532,7 @@ export function CapacidadFabricaTab() {
                 />
 
                 <div>
-                  <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Personas de este proyecto</h4>
+                  <h4 className="text-xs font-semibold text-muted-foreground mb-2">Personas de este proyecto</h4>
                   <div className="space-y-3">
                     {detail.team.map(m => (
                       <div key={m.id} className="p-2 rounded-lg border border-border/60 space-y-2">
@@ -536,7 +561,7 @@ export function CapacidadFabricaTab() {
                 </div>
 
                 <div>
-                  <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Tareas que arman esas horas</h4>
+                  <h4 className="text-xs font-semibold text-muted-foreground mb-2">Tareas que arman esas horas</h4>
                   <div className="space-y-1.5">
                     {detail.tasks.map(t => (
                       <div key={t.id} className="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-border/50 last:border-0">
