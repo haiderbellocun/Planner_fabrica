@@ -41,6 +41,14 @@ export function EditEquipoDialog({ equipo, open, onOpenChange }: EditEquipoDialo
     return map;
   }, [equipos, equipo]);
 
+  const memberIds = useMemo(
+    () => new Set(equipo?.members.map((member) => member.profile_id) ?? []),
+    [equipo]
+  );
+  const byName = (a: { full_name: string | null; email: string | null }, b: { full_name: string | null; email: string | null }) =>
+    (a.full_name ?? a.email ?? '').localeCompare(b.full_name ?? b.email ?? '', 'es');
+  const currentMembers = profiles.filter((profile) => memberIds.has(profile.id)).sort(byName);
+  const otherPeople = profiles.filter((profile) => !memberIds.has(profile.id)).sort(byName);
   const [name, setName] = useState('');
   const [color, setColor] = useState(PRESET_COLORS[0]);
   const [selectedProfileIds, setSelectedProfileIds] = useState<string[]>([]);
@@ -57,6 +65,33 @@ export function EditEquipoDialog({ equipo, open, onOpenChange }: EditEquipoDialo
   const toggleProfile = (profileId: string) => {
     setSelectedProfileIds((prev) =>
       prev.includes(profileId) ? prev.filter((id) => id !== profileId) : [...prev, profileId]
+    );
+  };
+
+  const renderMember = (profile: (typeof profiles)[number]) => {
+    const otherEquipo = otherEquipoByProfileId.get(profile.id);
+    return (
+      <label
+        key={profile.id}
+        className="flex items-center gap-2.5 px-3 py-2 text-sm cursor-pointer hover:bg-muted/40 transition-colors"
+      >
+        <Checkbox
+          checked={selectedProfileIds.includes(profile.id)}
+          onCheckedChange={() => toggleProfile(profile.id)}
+        />
+        <Avatar className="h-6 w-6 flex-shrink-0">
+          <AvatarImage src={profile.avatar_url || undefined} />
+          <AvatarFallback className="text-2xs font-semibold bg-primary/20 text-primary">
+            {profile.full_name?.charAt(0) ?? '?'}
+          </AvatarFallback>
+        </Avatar>
+        <span className="truncate flex-1">{profile.full_name ?? profile.email}</span>
+        {otherEquipo && (
+          <span className="text-xs text-muted-foreground flex-shrink-0">
+            en {otherEquipo}
+          </span>
+        )}
+      </label>
     );
   };
 
@@ -129,32 +164,14 @@ export function EditEquipoDialog({ equipo, open, onOpenChange }: EditEquipoDialo
                 <p className="text-sm text-muted-foreground">No hay usuarios disponibles para agregar.</p>
               ) : (
                 <div className="max-h-56 overflow-y-auto rounded-md border divide-y">
-                  {profiles.map((p) => {
-                    const otherEquipo = otherEquipoByProfileId.get(p.id);
-                    return (
-                      <label
-                        key={p.id}
-                        className="flex items-center gap-2.5 px-3 py-2 text-sm cursor-pointer hover:bg-muted/40 transition-colors"
-                      >
-                        <Checkbox
-                          checked={selectedProfileIds.includes(p.id)}
-                          onCheckedChange={() => toggleProfile(p.id)}
-                        />
-                        <Avatar className="h-6 w-6 flex-shrink-0">
-                          <AvatarImage src={p.avatar_url || undefined} />
-                          <AvatarFallback className="text-2xs font-semibold bg-primary/20 text-primary">
-                            {p.full_name?.charAt(0) ?? '?'}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span className="truncate flex-1">{p.full_name ?? p.email}</span>
-                        {otherEquipo && (
-                          <span className="text-xs text-muted-foreground flex-shrink-0">
-                            en {otherEquipo}
-                          </span>
-                        )}
-                      </label>
-                    );
-                  })}
+                  {currentMembers.length > 0 && (
+                    <p className="px-3 py-1.5 text-xs font-medium text-muted-foreground bg-muted/40">En este equipo</p>
+                  )}
+                  {currentMembers.map((profile) => renderMember(profile))}
+                  {otherPeople.length > 0 && (
+                    <p className="px-3 py-1.5 text-xs font-medium text-muted-foreground bg-muted/40">Agregar</p>
+                  )}
+                  {otherPeople.map((profile) => renderMember(profile))}
                 </div>
               )}
             </div>

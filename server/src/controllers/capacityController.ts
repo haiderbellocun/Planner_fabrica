@@ -1,7 +1,7 @@
 import type { Response } from 'express';
 import type { AuthRequest } from '../middleware/auth.js';
 import { query } from '../config/database.js';
-import { ASSIGNED_WORK_CTE } from './reportsMetrics.js';
+import { ASSIGNED_WORK_CTE, hoursInWeek, thisWeekMonday } from './reportsMetrics.js';
 
 /**
  * GET /api/capacity/me
@@ -9,7 +9,9 @@ import { ASSIGNED_WORK_CTE } from './reportsMetrics.js';
  * getTeamCapacity() (server/src/controllers/reportsController.ts, solo admin/líder),
  * este endpoint es para cualquier usuario autenticado y NUNCA sustituye una
  * capacidad semanal sin configurar por un valor por defecto: si
- * profiles.weekly_hours_capacity es NULL, se responde `null`, no el estándar de 38h.
+ * profiles.weekly_hours_capacity es NULL, se responde `null`. Si está configurada,
+ * se devuelven las horas hábiles de esta semana (lunes a viernes, 8 h, sin festivos).
+ * El 38 guardado se lee como tiempo completo (8 h al día), no como 7,6 h.
  */
 export const getMyCapacity = async (req: AuthRequest, res: Response) => {
   try {
@@ -35,7 +37,9 @@ export const getMyCapacity = async (req: AuthRequest, res: Response) => {
     }
 
     const row = result.rows[0];
-    const weeklyHoursCapacity = row.weekly_hours_capacity != null ? parseFloat(row.weekly_hours_capacity) : null;
+    const weeklyHoursCapacity = row.weekly_hours_capacity != null
+      ? hoursInWeek(parseFloat(row.weekly_hours_capacity), thisWeekMonday())
+      : null;
     const pendingHours = Math.round(parseFloat(row.pending_hours) * 100) / 100;
 
     res.json({

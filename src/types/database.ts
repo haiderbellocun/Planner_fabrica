@@ -139,6 +139,9 @@ export interface EquipoPlanSection {
   full_name: string | null;
   avatar_url: string | null;
   is_current_member: boolean;
+  /** Equipo real de la persona. En la vista de Analistas cada tarjeta sigue guardando el plan ahí. */
+  equipo_id?: string | null;
+  equipo_name?: string | null;
   items: EquipoPlanItem[];
 }
 

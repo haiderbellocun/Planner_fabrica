@@ -3,7 +3,7 @@
   "programas": [
     {
       "id": "Tania-2",
-      "linea": "Tania",
+      "linea": "Especializaciones",
       "nombre": "Especialización en seguridad y salud en el trabajo",
       "area": "",
       "nota": "",
@@ -25,7 +25,7 @@
     },
     {
       "id": "Tania-3",
-      "linea": "Tania",
+      "linea": "Especializaciones",
       "nombre": "Especialización en prospectiva estratégica",
       "area": "",
       "nota": "",
@@ -47,29 +47,7 @@
     },
     {
       "id": "Tania-4",
-      "linea": "Tania",
-      "nombre": "Especialización en paz y desarrollo territorial",
-      "area": "",
-      "nota": "",
-      "frentes": {
-        "gif": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        },
-        "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        },
-        "presentadoras": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        }
-      },
-      "cobertura": "fuera"
-    },
-    {
-      "id": "Tania-5",
-      "linea": "Tania",
+      "linea": "Especializaciones",
       "nombre": "Especialización en marketing digital",
       "area": "",
       "nota": "",
@@ -90,11 +68,11 @@
       "cobertura": "fuera"
     },
     {
-      "id": "Tania-6",
-      "linea": "Tania",
+      "id": "Tania-5",
+      "linea": "Especializaciones",
       "nombre": "Especialización en inteligencia de negocios",
       "area": "",
-      "nota": "",
+      "nota": "PRESENTADORAS: 1 Video GIF: ANALISTAS:",
       "frentes": {
         "gif": {
           "raw": "SIN INICIAR",
@@ -105,15 +83,15 @@
           "presencia": "fuera"
         },
         "presentadoras": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "GRABADOS",
+          "presencia": "proceso"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "parcial"
     },
     {
-      "id": "Tania-7",
-      "linea": "Tania",
+      "id": "Tania-6",
+      "linea": "Especializaciones",
       "nombre": "Especializacion en gestion de negocios digitales",
       "area": "",
       "nota": "",
@@ -134,8 +112,8 @@
       "cobertura": "fuera"
     },
     {
-      "id": "Tania-8",
-      "linea": "Tania",
+      "id": "Tania-7",
+      "linea": "Especializaciones",
       "nombre": "Especialización en gestión de la innovación del sistema moda",
       "area": "",
       "nota": "",
@@ -156,8 +134,8 @@
       "cobertura": "fuera"
     },
     {
-      "id": "Tania-9",
-      "linea": "Tania",
+      "id": "Tania-8",
+      "linea": "Especializaciones",
       "nombre": "Especialización en gerencia para la transición energética",
       "area": "",
       "nota": "",
@@ -178,8 +156,8 @@
       "cobertura": "fuera"
     },
     {
-      "id": "Tania-10",
-      "linea": "Tania",
+      "id": "Tania-9",
+      "linea": "Especializaciones",
       "nombre": "Especialización en gerencia financiera",
       "area": "",
       "nota": "",
@@ -200,8 +178,8 @@
       "cobertura": "fuera"
     },
     {
-      "id": "Tania-11",
-      "linea": "Tania",
+      "id": "Tania-10",
+      "linea": "Especializaciones",
       "nombre": "Especialización en gerencia educativa",
       "area": "",
       "nota": "",
@@ -222,8 +200,8 @@
       "cobertura": "fuera"
     },
     {
-      "id": "Tania-12",
-      "linea": "Tania",
+      "id": "Tania-11",
+      "linea": "Especializaciones",
       "nombre": "Especialización en gerencia de proyectos",
       "area": "",
       "nota": "",
@@ -244,11 +222,33 @@
       "cobertura": "fuera"
     },
     {
-      "id": "Tania-13",
-      "linea": "Tania",
+      "id": "Tania-12",
+      "linea": "Especializaciones",
       "nombre": "Especialización en gerencia de la marca",
       "area": "",
-      "nota": "PRESENTADORAS: NO APLICA VIDEOS GIF: Semestre 1 y 2 completo ANALISTAS: Semestre 1 completo",
+      "nota": "PRESENTADORAS: 6 VIDEOS TERMINADOS GIF: Semestre 1 y 2 completo ANALISTAS: Semestre 1 completo",
+      "frentes": {
+        "gif": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "analistas": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "presentadoras": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        }
+      },
+      "cobertura": "completo"
+    },
+    {
+      "id": "Tania-13",
+      "linea": "Especializaciones",
+      "nombre": "Especialización en desarrollo organizacional y gestión del talento humano",
+      "area": "",
+      "nota": "PRESENTADORAS: 5 VIDEOS TERMINADOS (2 PENDIENTES POR EDITAR) GIF: Semestre 1 y 2 completo ANALISTAS: Semestre 1 completo",
       "frentes": {
         "gif": {
           "raw": "TERMINADO",
@@ -267,10 +267,10 @@
     },
     {
       "id": "Tania-14",
-      "linea": "Tania",
-      "nombre": "Especialización en desarrollo organizacional y gestión del talento humano",
+      "linea": "Especializaciones",
+      "nombre": "Especialización en contratación estatal",
       "area": "",
-      "nota": "PRESENTADORAS: NO APLICA VIDEOS GIF: Semestre 1 y 2 completo ANALISTAS: Semestre 1 completo",
+      "nota": "PRESENTADORAS: Sin iniciar GIF: Semestre 1 y 2 completo ANALISTAS: Semestre 1 y 2 completo",
       "frentes": {
         "gif": {
           "raw": "TERMINADO",
@@ -281,7 +281,7 @@
           "presencia": "dentro"
         },
         "presentadoras": {
-          "raw": "NO APLICA VIDEOS",
+          "raw": "NO HAY VIDEOS",
           "presencia": "proceso"
         }
       },
@@ -289,10 +289,10 @@
     },
     {
       "id": "Tania-15",
-      "linea": "Tania",
-      "nombre": "Especialización en contratación estatal",
+      "linea": "Especializaciones",
+      "nombre": "Especialización en alta gerencia",
       "area": "",
-      "nota": "PRESENTADORAS: NO APLICA VIDEOS GIF: Semestre 1 y 2 completo ANALISTAS: Semestre 1 y 2 completo",
+      "nota": "PRESENTADORAS: Sin iniciar GIF: Semestre 1 y 2 completo ANALISTAS: Semestre 1 y 2 completo",
       "frentes": {
         "gif": {
           "raw": "TERMINADO",
@@ -303,7 +303,7 @@
           "presencia": "dentro"
         },
         "presentadoras": {
-          "raw": "NO APLICA VIDEOS",
+          "raw": "NO HAY VIDEOS",
           "presencia": "proceso"
         }
       },
@@ -311,51 +311,7 @@
     },
     {
       "id": "Tania-16",
-      "linea": "Tania",
-      "nombre": "Especialización en analítica de datos",
-      "area": "",
-      "nota": "Completos semestre 1 y 2",
-      "frentes": {
-        "gif": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
-        },
-        "analistas": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
-        },
-        "presentadoras": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
-        }
-      },
-      "cobertura": "completo"
-    },
-    {
-      "id": "Tania-17",
-      "linea": "Tania",
-      "nombre": "Especialización en alta gerencia",
-      "area": "",
-      "nota": "PRESENTADORAS: NO APLICA VIDEOS GIF: Semestre 1 y 2 completo ANALISTAS: Semestre 1 y 2 completo",
-      "frentes": {
-        "gif": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
-        },
-        "analistas": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
-        },
-        "presentadoras": {
-          "raw": "NO APLICA VIDEOS",
-          "presencia": "proceso"
-        }
-      },
-      "cobertura": "proceso"
-    },
-    {
-      "id": "Tania-18",
-      "linea": "Tania",
+      "linea": "Especializaciones",
       "nombre": "Especialización en paz y desarrollo territorial",
       "area": "",
       "nota": "PRESENTADORAS: En pausa GIF: En proceso semestre 1 y 2 ANALISTAS: Plantilla de materiales completo",
@@ -376,11 +332,11 @@
       "cobertura": "parcial"
     },
     {
-      "id": "Tania-19",
-      "linea": "Tania",
+      "id": "Tania-17",
+      "linea": "Especializaciones",
       "nombre": "Especialización en transformación digital",
       "area": "",
-      "nota": "PRESENTADORAS: NO APLICA VIDEOS ANALISTAS: Semestre 1 completo",
+      "nota": "PRESENTADORAS: ANALISTAS: Semestre 1 completo",
       "frentes": {
         "gif": {
           "raw": "TERMINADO",
@@ -391,18 +347,18 @@
           "presencia": "dentro"
         },
         "presentadoras": {
-          "raw": "NO APLICA VIDEOS",
+          "raw": "EN PROCESO",
           "presencia": "proceso"
         }
       },
       "cobertura": "proceso"
     },
     {
-      "id": "Tania-20",
-      "linea": "Tania",
+      "id": "Tania-18",
+      "linea": "Especializaciones",
       "nombre": "Especializacion en gestion de tecnologias de la informacion",
       "area": "",
-      "nota": "PRESENTADORAS: NO APLICA VIDEOS GIF: Semestre 1 completo ANALISTAS: Semestre 1 completo",
+      "nota": "PRESENTADORAS: GIF: Semestre 1 completo ANALISTAS: Semestre 1 completo",
       "frentes": {
         "gif": {
           "raw": "TERMINADO",
@@ -413,15 +369,15 @@
           "presencia": "dentro"
         },
         "presentadoras": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
+          "raw": "EN PROCESO",
+          "presencia": "proceso"
         }
       },
-      "cobertura": "completo"
+      "cobertura": "proceso"
     },
     {
-      "id": "Tania-21",
-      "linea": "Tania",
+      "id": "Tania-19",
+      "linea": "Especializaciones",
       "nombre": "Especialización en analítica de datos",
       "area": "",
       "nota": "Se entrega solo semestre 1",
@@ -442,30 +398,8 @@
       "cobertura": "completo"
     },
     {
-      "id": "Tania-22",
-      "linea": "Tania",
-      "nombre": "Especialización en gerencia de la marca",
-      "area": "",
-      "nota": "Se entrega solo semestre 1",
-      "frentes": {
-        "gif": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
-        },
-        "analistas": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
-        },
-        "presentadoras": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
-        }
-      },
-      "cobertura": "completo"
-    },
-    {
-      "id": "Tania-23",
-      "linea": "Tania",
+      "id": "Tania-20",
+      "linea": "Especializaciones",
       "nombre": "Especializacion en gobernanza de la inteligencia artificial",
       "area": "",
       "nota": "Completos semestre 1 y 2",
@@ -486,8 +420,8 @@
       "cobertura": "completo"
     },
     {
-      "id": "Tania-24",
-      "linea": "Tania",
+      "id": "Tania-21",
+      "linea": "Especializaciones",
       "nombre": "Especializacion en marketing politico",
       "area": "",
       "nota": "Completos semestre 1 y 2",
@@ -501,15 +435,15 @@
           "presencia": "dentro"
         },
         "presentadoras": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
+          "raw": "NO HAY VIDEOS",
+          "presencia": "proceso"
         }
       },
-      "cobertura": "completo"
+      "cobertura": "proceso"
     },
     {
-      "id": "Tania-25",
-      "linea": "Tania",
+      "id": "Tania-22",
+      "linea": "Especializaciones",
       "nombre": "Especializacion en diseño y desarrollo de videojuegos",
       "area": "",
       "nota": "Completos semestre 1 y 2",
@@ -523,15 +457,15 @@
           "presencia": "dentro"
         },
         "presentadoras": {
-          "raw": "NO APLICA VIDEOS",
+          "raw": "NO HAY VIDEOS",
           "presencia": "proceso"
         }
       },
       "cobertura": "proceso"
     },
     {
-      "id": "Tania-26",
-      "linea": "Tania",
+      "id": "Tania-23",
+      "linea": "Especializaciones",
       "nombre": "Especializacion en inteligencia artificial",
       "area": "",
       "nota": "Completos semestre 1 y 2",
@@ -552,8 +486,8 @@
       "cobertura": "completo"
     },
     {
-      "id": "Tania-27",
-      "linea": "Tania",
+      "id": "Tania-24",
+      "linea": "Especializaciones",
       "nombre": "Especializacion ciberseguridad",
       "area": "",
       "nota": "Completos semestre 1 y 2",
@@ -576,9 +510,9 @@
     {
       "id": "Producto-2",
       "linea": "Producto",
-      "nombre": "Derecho Por Ciclos Propedeuticos",
+      "nombre": "Administracion De Empresas Virtual",
       "area": "",
-      "nota": "SE ENTREGA SOLO SEMESTRE 1, 2 y 7",
+      "nota": "SE ENTREGAN SEMESTRE 1,5 Y 7",
       "frentes": {
         "gif": {
           "raw": "TERMINADO",
@@ -702,9 +636,9 @@
     {
       "id": "Producto-9",
       "linea": "Producto",
-      "nombre": "Especializacion En Derecho Penal",
+      "nombre": "Administracion Financiera Digital",
       "area": "",
-      "nota": "SE ENTREGA SOLO SEMESTRE 1",
+      "nota": "SE ENTREGAN SEMESTRE 1, 2, 3, 4, 5, 6, 7, 8 Y 9",
       "frentes": {
         "gif": {
           "raw": "TERMINADO",
@@ -720,20 +654,20 @@
     {
       "id": "Producto-10",
       "linea": "Producto",
-      "nombre": "Especializacion Gerencia Publica",
+      "nombre": "Alimentación vegetariana y vegana",
       "area": "",
-      "nota": "SE ENTREGA SOLO SEMESTRE 1",
+      "nota": "",
       "frentes": {
         "gif": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
         },
         "analistas": {
           "raw": "TERMINADO",
           "presencia": "dentro"
         }
       },
-      "cobertura": "completo"
+      "cobertura": "parcial"
     },
     {
       "id": "Producto-11",
@@ -864,38 +798,38 @@
     {
       "id": "Producto-18",
       "linea": "Producto",
-      "nombre": "Ingenieria Industrial",
+      "nombre": "Auditoría de Cuentas Médicas, Facturación y Gestión de Glosas",
       "area": "",
-      "nota": "SE ENTREGAN SEMESTRE 2 y 3",
+      "nota": "",
       "frentes": {
         "gif": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
         },
         "analistas": {
           "raw": "TERMINADO",
           "presencia": "dentro"
         }
       },
-      "cobertura": "completo"
+      "cobertura": "parcial"
     },
     {
       "id": "Producto-19",
       "linea": "Producto",
-      "nombre": "Especializacion En Biotecnologia",
+      "nombre": "Bebidas Saludables basada en vegetales y proteinas",
       "area": "",
-      "nota": "SE ENTREGAN SEMESTRE 1 Y 2",
+      "nota": "",
       "frentes": {
         "gif": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
         },
         "analistas": {
           "raw": "TERMINADO",
           "presencia": "dentro"
         }
       },
-      "cobertura": "completo"
+      "cobertura": "parcial"
     },
     {
       "id": "Producto-20",
@@ -972,17 +906,17 @@
     {
       "id": "Producto-24",
       "linea": "Producto",
-      "nombre": "Tecnica Profesional En Soporte De Sistemas E Informatica",
+      "nombre": "Cocina Saludable",
       "area": "",
       "nota": "",
       "frentes": {
         "gif": {
-          "raw": "CORRECCIONES SOLICITADAS",
-          "presencia": "proceso"
-        },
-        "analistas": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
+        },
+        "analistas": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
         }
       },
       "cobertura": "parcial"
@@ -990,9 +924,9 @@
     {
       "id": "Producto-25",
       "linea": "Producto",
-      "nombre": "Ingenieria Energias",
+      "nombre": "Contaduria Publica",
       "area": "",
-      "nota": "SE ENTREGAN SEMESTRE 2",
+      "nota": "SE ENTREGAN SEMESTRE 2, 3 y 4",
       "frentes": {
         "gif": {
           "raw": "TERMINADO",
@@ -1188,59 +1122,41 @@
     {
       "id": "Producto-36",
       "linea": "Producto",
-      "nombre": "Diseno De Espacios",
+      "nombre": "Curso Antibiograma",
       "area": "",
       "nota": "",
       "frentes": {
         "gif": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
-        },
-        "analistas": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
-        }
-      },
-      "cobertura": "completo"
-    },
-    {
-      "id": "Producto-37",
-      "linea": "Producto",
-      "nombre": "Especializacion En Experiencias Gastronomicas",
-      "area": "",
-      "nota": "SE ENTREGA SOLO SEMESTRE 1",
-      "frentes": {
-        "gif": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
-        },
-        "analistas": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
-        }
-      },
-      "cobertura": "completo"
-    },
-    {
-      "id": "Producto-38",
-      "linea": "Producto",
-      "nombre": "Mercadeo Y Publicidad",
-      "area": "",
-      "nota": "",
-      "frentes": {
-        "gif": {
-          "raw": "CORRECCIONES SOLICITADAS",
-          "presencia": "proceso"
-        },
-        "analistas": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
+        },
+        "analistas": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
         }
       },
       "cobertura": "parcial"
     },
     {
-      "id": "Producto-39",
+      "id": "Producto-37",
+      "linea": "Producto",
+      "nombre": "Curso Corto Cultivo Celular",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
+        },
+        "analistas": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        }
+      },
+      "cobertura": "parcial"
+    },
+    {
+      "id": "Producto-38",
       "linea": "Producto",
       "nombre": "Curso Corto Vacunacion En Ninos Y Adultos",
       "area": "",
@@ -1256,6 +1172,24 @@
         }
       },
       "cobertura": "completo"
+    },
+    {
+      "id": "Producto-39",
+      "linea": "Producto",
+      "nombre": "Curso de PAMEC y Mejoramien",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
+        },
+        "analistas": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        }
+      },
+      "cobertura": "parcial"
     },
     {
       "id": "Producto-40",
@@ -1404,63 +1338,63 @@
     {
       "id": "Producto-48",
       "linea": "Producto",
-      "nombre": "Gerontologia",
+      "nombre": "Curso Redacción de Artículo",
       "area": "",
       "nota": "",
       "frentes": {
         "gif": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
         },
         "analistas": {
           "raw": "TERMINADO",
           "presencia": "dentro"
         }
       },
-      "cobertura": "completo"
+      "cobertura": "parcial"
     },
     {
       "id": "Producto-49",
       "linea": "Producto",
-      "nombre": "Quimica Farmaceutica",
+      "nombre": "Curso Vacunación",
       "area": "",
       "nota": "",
       "frentes": {
         "gif": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
         },
         "analistas": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
         }
       },
-      "cobertura": "completo"
+      "cobertura": "fuera"
     },
     {
       "id": "Producto-50",
       "linea": "Producto",
-      "nombre": "Administracion De Empresas Virtual",
+      "nombre": "Curso VIH",
       "area": "",
-      "nota": "SE ENTREGAN SEMESTRE 1,5 Y 7",
+      "nota": "",
       "frentes": {
         "gif": {
-          "raw": "TERMINADO",
-          "presencia": "dentro"
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
         },
         "analistas": {
           "raw": "TERMINADO",
           "presencia": "dentro"
         }
       },
-      "cobertura": "completo"
+      "cobertura": "parcial"
     },
     {
       "id": "Producto-51",
       "linea": "Producto",
-      "nombre": "Administracion Financiera Digital",
+      "nombre": "Derecho Por Ciclos Propedeuticos",
       "area": "",
-      "nota": "SE ENTREGAN SEMESTRE 1, 2, 3, 4, 5, 6, 7, 8 Y 9",
+      "nota": "SE ENTREGA SOLO SEMESTRE 1, 2 y 7",
       "frentes": {
         "gif": {
           "raw": "TERMINADO",
@@ -1476,9 +1410,9 @@
     {
       "id": "Producto-52",
       "linea": "Producto",
-      "nombre": "Contaduria Publica",
+      "nombre": "Diseno De Espacios",
       "area": "",
-      "nota": "SE ENTREGAN SEMESTRE 2, 3 y 4",
+      "nota": "",
       "frentes": {
         "gif": {
           "raw": "TERMINADO",
@@ -1692,7 +1626,79 @@
     {
       "id": "Producto-64",
       "linea": "Producto",
-      "nombre": "Marketing Político y Electoral",
+      "nombre": "Especializacion En Biotecnologia",
+      "area": "",
+      "nota": "SE ENTREGAN SEMESTRE 1 Y 2",
+      "frentes": {
+        "gif": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "analistas": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        }
+      },
+      "cobertura": "completo"
+    },
+    {
+      "id": "Producto-65",
+      "linea": "Producto",
+      "nombre": "Especializacion En Derecho Penal",
+      "area": "",
+      "nota": "SE ENTREGA SOLO SEMESTRE 1",
+      "frentes": {
+        "gif": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "analistas": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        }
+      },
+      "cobertura": "completo"
+    },
+    {
+      "id": "Producto-66",
+      "linea": "Producto",
+      "nombre": "Especializacion En Experiencias Gastronomicas",
+      "area": "",
+      "nota": "SE ENTREGA SOLO SEMESTRE 1",
+      "frentes": {
+        "gif": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "analistas": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        }
+      },
+      "cobertura": "completo"
+    },
+    {
+      "id": "Producto-67",
+      "linea": "Producto",
+      "nombre": "Especializacion Gerencia Publica",
+      "area": "",
+      "nota": "SE ENTREGA SOLO SEMESTRE 1",
+      "frentes": {
+        "gif": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "analistas": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        }
+      },
+      "cobertura": "completo"
+    },
+    {
+      "id": "Producto-68",
+      "linea": "Producto",
+      "nombre": "FARMACOVIGILANCIA Y TECNOVIGILANCIA EN SERVICIOS DE SALUD",
       "area": "",
       "nota": "",
       "frentes": {
@@ -1701,14 +1707,50 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "TERMINADO",
+          "presencia": "dentro"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "parcial"
     },
     {
-      "id": "Producto-65",
+      "id": "Producto-69",
+      "linea": "Producto",
+      "nombre": "Diplomado IA en Investigación Biomédica",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
+        },
+        "analistas": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        }
+      },
+      "cobertura": "parcial"
+    },
+    {
+      "id": "Producto-70",
+      "linea": "Producto",
+      "nombre": "Gerontologia",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "analistas": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        }
+      },
+      "cobertura": "completo"
+    },
+    {
+      "id": "Producto-71",
       "linea": "Producto",
       "nombre": "Habildiades para Aprendizaje",
       "area": "",
@@ -1726,153 +1768,45 @@
       "cobertura": "fuera"
     },
     {
-      "id": "Producto-66",
-      "linea": "Producto",
-      "nombre": "Curso Antibiograma",
-      "area": "",
-      "nota": "",
-      "frentes": {
-        "gif": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        },
-        "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        }
-      },
-      "cobertura": "fuera"
-    },
-    {
-      "id": "Producto-67",
-      "linea": "Producto",
-      "nombre": "Curso Vacunación",
-      "area": "",
-      "nota": "",
-      "frentes": {
-        "gif": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        },
-        "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        }
-      },
-      "cobertura": "fuera"
-    },
-    {
-      "id": "Producto-68",
-      "linea": "Producto",
-      "nombre": "Curso Esterilización",
-      "area": "",
-      "nota": "",
-      "frentes": {
-        "gif": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        },
-        "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        }
-      },
-      "cobertura": "fuera"
-    },
-    {
-      "id": "Producto-69",
-      "linea": "Producto",
-      "nombre": "Curso Historia Clínica Electrónica",
-      "area": "",
-      "nota": "",
-      "frentes": {
-        "gif": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        },
-        "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        }
-      },
-      "cobertura": "fuera"
-    },
-    {
-      "id": "Producto-70",
-      "linea": "Producto",
-      "nombre": "Curso Radiológica",
-      "area": "",
-      "nota": "",
-      "frentes": {
-        "gif": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        },
-        "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        }
-      },
-      "cobertura": "fuera"
-    },
-    {
-      "id": "Producto-71",
-      "linea": "Producto",
-      "nombre": "Curso VIH",
-      "area": "",
-      "nota": "",
-      "frentes": {
-        "gif": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        },
-        "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        }
-      },
-      "cobertura": "fuera"
-    },
-    {
       "id": "Producto-72",
       "linea": "Producto",
-      "nombre": "Curso IA en salud usos usos éticos y tendencias globales",
+      "nombre": "Ingenieria Energias",
       "area": "",
-      "nota": "",
+      "nota": "SE ENTREGAN SEMESTRE 2",
       "frentes": {
         "gif": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "TERMINADO",
+          "presencia": "dentro"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "TERMINADO",
+          "presencia": "dentro"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "completo"
     },
     {
       "id": "Producto-73",
       "linea": "Producto",
-      "nombre": "Diplomado IA en Investigación Biomédica",
+      "nombre": "Ingenieria Industrial",
       "area": "",
-      "nota": "",
+      "nota": "SE ENTREGAN SEMESTRE 2 y 3",
       "frentes": {
         "gif": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "TERMINADO",
+          "presencia": "dentro"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "TERMINADO",
+          "presencia": "dentro"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "completo"
     },
     {
       "id": "Producto-74",
       "linea": "Producto",
-      "nombre": "Curso Redacción de Artículo",
+      "nombre": "Inteligencia Artificial en la Práctica Odontológica Moderna",
       "area": "",
       "nota": "",
       "frentes": {
@@ -1881,16 +1815,16 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "TERMINADO",
+          "presencia": "dentro"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "parcial"
     },
     {
       "id": "Producto-75",
       "linea": "Producto",
-      "nombre": "Curso Corto Cultivo Celular",
+      "nombre": "Marketing Político y Electoral",
       "area": "",
       "nota": "",
       "frentes": {
@@ -1908,167 +1842,41 @@
     {
       "id": "Producto-76",
       "linea": "Producto",
-      "nombre": "Cocina Saludable",
+      "nombre": "Mercadeo Y Publicidad",
       "area": "",
       "nota": "",
       "frentes": {
         "gif": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "CORRECCIONES SOLICITADAS",
+          "presencia": "proceso"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "TERMINADO",
+          "presencia": "dentro"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "proceso"
     },
     {
       "id": "Producto-77",
       "linea": "Producto",
-      "nombre": "Auditoría de Cuentas Médicas, Facturación y Gestión de Glosas",
+      "nombre": "Quimica Farmaceutica",
       "area": "",
       "nota": "",
       "frentes": {
         "gif": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "TERMINADO",
+          "presencia": "dentro"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "TERMINADO",
+          "presencia": "dentro"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "completo"
     },
     {
       "id": "Producto-78",
-      "linea": "Producto",
-      "nombre": "Verificación de Condiciones de Habilitación en Servicios de Salud",
-      "area": "",
-      "nota": "",
-      "frentes": {
-        "gif": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        },
-        "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        }
-      },
-      "cobertura": "fuera"
-    },
-    {
-      "id": "Producto-79",
-      "linea": "Producto",
-      "nombre": "Curso de PAMEC y Mejoramien",
-      "area": "",
-      "nota": "",
-      "frentes": {
-        "gif": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        },
-        "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        }
-      },
-      "cobertura": "fuera"
-    },
-    {
-      "id": "Producto-80",
-      "linea": "Producto",
-      "nombre": "Sueroterapia Clínica y Terapia Intravenosa Segura",
-      "area": "",
-      "nota": "",
-      "frentes": {
-        "gif": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        },
-        "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        }
-      },
-      "cobertura": "fuera"
-    },
-    {
-      "id": "Producto-81",
-      "linea": "Producto",
-      "nombre": "FARMACOVIGILANCIA Y TECNOVIGILANCIA EN SERVICIOS DE SALUD",
-      "area": "",
-      "nota": "",
-      "frentes": {
-        "gif": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        },
-        "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        }
-      },
-      "cobertura": "fuera"
-    },
-    {
-      "id": "Producto-82",
-      "linea": "Producto",
-      "nombre": "Bebidas Saludables basada en vegetales y proteinas",
-      "area": "",
-      "nota": "",
-      "frentes": {
-        "gif": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        },
-        "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        }
-      },
-      "cobertura": "fuera"
-    },
-    {
-      "id": "Producto-83",
-      "linea": "Producto",
-      "nombre": "Suplementación nutricional deportiva",
-      "area": "",
-      "nota": "",
-      "frentes": {
-        "gif": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        },
-        "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        }
-      },
-      "cobertura": "fuera"
-    },
-    {
-      "id": "Producto-84",
-      "linea": "Producto",
-      "nombre": "Alimentación vegetariana y vegana",
-      "area": "",
-      "nota": "",
-      "frentes": {
-        "gif": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        },
-        "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        }
-      },
-      "cobertura": "fuera"
-    },
-    {
-      "id": "Producto-85",
       "linea": "Producto",
       "nombre": "Repostería básica",
       "area": "",
@@ -2079,16 +1887,16 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "TERMINADO",
+          "presencia": "dentro"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "parcial"
     },
     {
-      "id": "Producto-86",
+      "id": "Producto-79",
       "linea": "Producto",
-      "nombre": "Inteligencia Artificial en la Práctica Odontológica Moderna",
+      "nombre": "Sueroterapia Clínica y Terapia Intravenosa Segura",
       "area": "",
       "nota": "",
       "frentes": {
@@ -2097,14 +1905,50 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "TERMINADO",
+          "presencia": "dentro"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "parcial"
     },
     {
-      "id": "Producto-87",
+      "id": "Producto-80",
+      "linea": "Producto",
+      "nombre": "Suplementación nutricional deportiva",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
+        },
+        "analistas": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        }
+      },
+      "cobertura": "parcial"
+    },
+    {
+      "id": "Producto-81",
+      "linea": "Producto",
+      "nombre": "Tecnica Profesional En Soporte De Sistemas E Informatica",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "CORRECCIONES SOLICITADAS",
+          "presencia": "proceso"
+        },
+        "analistas": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        }
+      },
+      "cobertura": "proceso"
+    },
+    {
+      "id": "Producto-82",
       "linea": "Producto",
       "nombre": "Tele-Monitoreo Predictivo y Odontología Ubicua",
       "area": "",
@@ -2115,16 +1959,16 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "TERMINADO",
+          "presencia": "dentro"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "parcial"
     },
     {
-      "id": "Registro calificado-2",
-      "linea": "Registro calificado",
-      "nombre": "Técnica Profesional en Operación de Procesos Administrativos en Empresas Turísticas y Hoteleras",
+      "id": "Producto-83",
+      "linea": "Producto",
+      "nombre": "Verificación de Condiciones de Habilitación en Servicios de Salud",
       "area": "",
       "nota": "",
       "frentes": {
@@ -2133,11 +1977,29 @@
           "presencia": "fuera"
         },
         "analistas": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        }
+      },
+      "cobertura": "parcial"
+    },
+    {
+      "id": "Registro calificado-2",
+      "linea": "Registro calificado",
+      "nombre": "Técnica Profesional en Operación de Procesos Administrativos en Empresas Turísticas y Hoteleras",
+      "area": "",
+      "nota": "Entregados semestres 1 a 5",
+      "frentes": {
+        "gif": {
+          "raw": "EN PROCESO PROGRAMA COMPLETO",
+          "presencia": "proceso"
+        },
+        "analistas": {
           "raw": "PLANTILLA LISTA",
           "presencia": "puerta"
         }
       },
-      "cobertura": "puerta"
+      "cobertura": "parcial"
     },
     {
       "id": "Registro calificado-3",
@@ -2165,15 +2027,15 @@
       "nota": "",
       "frentes": {
         "gif": {
-          "raw": "EN PROCESO",
-          "presencia": "proceso"
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
         },
         "analistas": {
           "raw": "PLANTILLA LISTA",
           "presencia": "puerta"
         }
       },
-      "cobertura": "parcial"
+      "cobertura": "puerta"
     },
     {
       "id": "Registro calificado-5",
@@ -2237,22 +2099,22 @@
       "nota": "",
       "frentes": {
         "gif": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "EN PROCESO",
+          "presencia": "proceso"
         },
         "analistas": {
           "raw": "PLANTILLA LISTA",
           "presencia": "puerta"
         }
       },
-      "cobertura": "puerta"
+      "cobertura": "parcial"
     },
     {
       "id": "Registro calificado-9",
       "linea": "Registro calificado",
       "nombre": "Especialización en Negociación y Toma de Decisiones",
       "area": "",
-      "nota": "",
+      "nota": "SE ENTREGAN SEMESTRE 1 Y 2",
       "frentes": {
         "gif": {
           "raw": "SIN INICIAR",
@@ -2273,15 +2135,15 @@
       "nota": "",
       "frentes": {
         "gif": {
-          "raw": "EN PROCESO",
-          "presencia": "proceso"
+          "raw": "TERMINADO",
+          "presencia": "dentro"
         },
         "analistas": {
-          "raw": "EN PROCESO DE ENTREGA",
-          "presencia": "proceso"
+          "raw": "PLANTILLA LISTA",
+          "presencia": "puerta"
         }
       },
-      "cobertura": "proceso"
+      "cobertura": "parcial"
     },
     {
       "id": "Registro calificado-11",
@@ -2563,15 +2425,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "EN PROCESO PLANTILLA",
+          "presencia": "proceso"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "parcial"
     },
     {
       "id": "Diplomados internos-7",
@@ -2585,15 +2447,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "SOLO PLANTILLA LISTA",
+          "presencia": "puerta"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "puerta"
     },
     {
       "id": "Diplomados internos-8",
@@ -2607,15 +2469,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "SOLO PLANTILLA LISTA",
+          "presencia": "puerta"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "puerta"
     },
     {
       "id": "Diplomados internos-9",
@@ -2629,15 +2491,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "SOLO PLANTILLA LISTA",
+          "presencia": "puerta"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "puerta"
     },
     {
       "id": "Diplomados internos-10",
@@ -2651,15 +2513,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "SOLO PLANTILLA LISTA",
+          "presencia": "puerta"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "puerta"
     },
     {
       "id": "Diplomados internos-11",
@@ -2673,15 +2535,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "EN PROCESO PLANTILLA",
+          "presencia": "proceso"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "parcial"
     },
     {
       "id": "Diplomados internos-12",
@@ -2695,15 +2557,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "SOLO PLANTILLA LISTA",
+          "presencia": "puerta"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "puerta"
     },
     {
       "id": "Diplomados internos-13",
@@ -2717,15 +2579,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "SOLO PLANTILLA LISTA",
+          "presencia": "puerta"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "puerta"
     },
     {
       "id": "Diplomados internos-14",
@@ -2739,15 +2601,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "EN PROCESO PLANTILLA",
+          "presencia": "proceso"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "parcial"
     },
     {
       "id": "Diplomados internos-15",
@@ -2761,15 +2623,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "SOLO PLANTILLA LISTA",
+          "presencia": "puerta"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "puerta"
     },
     {
       "id": "Diplomados internos-16",
@@ -2783,15 +2645,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "SOLO PLANTILLA LISTA",
+          "presencia": "puerta"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "puerta"
     },
     {
       "id": "Diplomados internos-17",
@@ -2805,15 +2667,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "SOLO PLANTILLA LISTA",
+          "presencia": "puerta"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "puerta"
     },
     {
       "id": "Diplomados internos-18",
@@ -2827,15 +2689,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "SOLO PLANTILLA LISTA",
+          "presencia": "puerta"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "puerta"
     },
     {
       "id": "Diplomados internos-19",
@@ -2849,15 +2711,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "EN PROCESO PLANTILLA",
+          "presencia": "proceso"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "parcial"
     },
     {
       "id": "Diplomados internos-20",
@@ -2871,15 +2733,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "EN PROCESO PLANTILLA",
+          "presencia": "proceso"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "parcial"
     },
     {
       "id": "Diplomados internos-21",
@@ -2893,15 +2755,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "SOLO PLANTILLA LISTA",
+          "presencia": "puerta"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "puerta"
     },
     {
       "id": "Diplomados internos-22",
@@ -2915,15 +2777,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "EN PROCESO PLANTILLA",
+          "presencia": "proceso"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "parcial"
     },
     {
       "id": "Diplomados internos-23",
@@ -2937,15 +2799,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "EN PROCESO PLANTILLA",
+          "presencia": "proceso"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "parcial"
     },
     {
       "id": "Diplomados internos-24",
@@ -2959,15 +2821,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "EN PROCESO PLANTILLA",
+          "presencia": "proceso"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "parcial"
     },
     {
       "id": "Diplomados internos-25",
@@ -2981,15 +2843,15 @@
           "presencia": "fuera"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "SOLO PLANTILLA LISTA",
+          "presencia": "puerta"
         },
         "presentadoras": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "fuera"
+      "cobertura": "puerta"
     },
     {
       "id": "Diplomados internos-26",
@@ -3049,6 +2911,10 @@
         "analistas": {
           "raw": "TERMINADO",
           "presencia": "dentro"
+        },
+        "correcciones": {
+          "raw": "COMPLETO",
+          "presencia": "dentro"
         }
       },
       "cobertura": "completo"
@@ -3066,6 +2932,10 @@
         },
         "analistas": {
           "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "correcciones": {
+          "raw": "COMPLETO",
           "presencia": "dentro"
         }
       },
@@ -3085,6 +2955,10 @@
         "analistas": {
           "raw": "TERMINADO",
           "presencia": "dentro"
+        },
+        "correcciones": {
+          "raw": "COMPLETO",
+          "presencia": "dentro"
         }
       },
       "cobertura": "completo"
@@ -3102,6 +2976,10 @@
         },
         "analistas": {
           "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "correcciones": {
+          "raw": "COMPLETO",
           "presencia": "dentro"
         }
       },
@@ -3121,6 +2999,10 @@
         "analistas": {
           "raw": "TERMINADO",
           "presencia": "dentro"
+        },
+        "correcciones": {
+          "raw": "COMPLETO",
+          "presencia": "dentro"
         }
       },
       "cobertura": "completo"
@@ -3138,6 +3020,10 @@
         },
         "analistas": {
           "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "correcciones": {
+          "raw": "COMPLETO",
           "presencia": "dentro"
         }
       },
@@ -3157,6 +3043,10 @@
         "analistas": {
           "raw": "TERMINADO",
           "presencia": "dentro"
+        },
+        "correcciones": {
+          "raw": "COMPLETO",
+          "presencia": "dentro"
         }
       },
       "cobertura": "completo"
@@ -3174,6 +3064,10 @@
         },
         "analistas": {
           "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "correcciones": {
+          "raw": "COMPLETO",
           "presencia": "dentro"
         }
       },
@@ -3193,6 +3087,10 @@
         "analistas": {
           "raw": "TERMINADO",
           "presencia": "dentro"
+        },
+        "correcciones": {
+          "raw": "COMPLETO",
+          "presencia": "dentro"
         }
       },
       "cobertura": "completo"
@@ -3210,6 +3108,10 @@
         },
         "analistas": {
           "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "correcciones": {
+          "raw": "COMPLETO",
           "presencia": "dentro"
         }
       },
@@ -3229,6 +3131,10 @@
         "analistas": {
           "raw": "TERMINADO",
           "presencia": "dentro"
+        },
+        "correcciones": {
+          "raw": "COMPLETO",
+          "presencia": "dentro"
         }
       },
       "cobertura": "completo"
@@ -3246,6 +3152,10 @@
         },
         "analistas": {
           "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "correcciones": {
+          "raw": "COMPLETO",
           "presencia": "dentro"
         }
       },
@@ -3265,6 +3175,10 @@
         "analistas": {
           "raw": "TERMINADO",
           "presencia": "dentro"
+        },
+        "correcciones": {
+          "raw": "COMPLETO",
+          "presencia": "dentro"
         }
       },
       "cobertura": "completo"
@@ -3282,6 +3196,10 @@
         },
         "analistas": {
           "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "correcciones": {
+          "raw": "COMPLETO",
           "presencia": "dentro"
         }
       },
@@ -3301,6 +3219,10 @@
         "analistas": {
           "raw": "TERMINADO",
           "presencia": "dentro"
+        },
+        "correcciones": {
+          "raw": "COMPLETO",
+          "presencia": "dentro"
         }
       },
       "cobertura": "completo"
@@ -3310,18 +3232,22 @@
       "linea": "Correcciones",
       "nombre": "Administración de la Seguridad y Salud en el Trabajo",
       "area": "",
-      "nota": "",
+      "nota": "No se encuentran las siguientes materias en el drive: TP Riesgos Psicosociales y Ergonómicos Riesgos Físicos y Biológicos Derecho Laboral \"Electiva de Profundización I Seguridad Industrial y Protección contra Incendios: \" \"Electiva de Profundización I Seguridad Vial Laboral: \"Electiva de Profundización I Promoción de la Salud Mental y Estrés Laboral Estadística Descriptiva Opción de Grado Técnica Profesional Riesgos Mecánicos y Eléctricos Riesgos Químicos y Tecnológicos Sistemas de Vigilancia para Riesgos Práctica Técnica Profesional Microeconomía Procesos Administrativos en SST \"Electiva Complementaria I Ergonomía Cognitiva y Diseño de Interfaces \"Electiva Complementaria I Procesos en Higiene Industrial Lógica y Pensamiento Matemático Analítica de Datos Estadística Inferencial T Dirección y Control Macroeconomía Gestión de la Seguridad Industrial: Riesgo Locativo Control de trabajos de alto riesgo Gestión de la Medicina Preventiva en el Trabajo \"Electiva Complementaria II Costos de los accidentes de trabajo y enfermedades laborales \" \"Electiva Complementaria II Inversión y Retorno de la inversión en SST\" \"Electiva Complementaria II Presupuestos y Financiación para Programas de SST\" Cátedra de Pensamiento Cunista II Opción de Grado Nivel Tecnológica Sistema Integrados de Gestión HSEQ Gestión del Riesgo en SST Herramientas Digitales para Seguridad y Salud en el Trabajo Endomarketing",
       "frentes": {
         "gif": {
-          "raw": "EN PROCESO",
-          "presencia": "proceso"
+          "raw": "TERMINADO",
+          "presencia": "dentro"
         },
         "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "correcciones": {
+          "raw": "INCOMPLETO",
+          "presencia": "proceso"
         }
       },
-      "cobertura": "parcial"
+      "cobertura": "proceso"
     },
     {
       "id": "Correcciones-18",
@@ -3331,15 +3257,15 @@
       "nota": "",
       "frentes": {
         "gif": {
-          "raw": "EN PROCESO",
-          "presencia": "proceso"
+          "raw": "SIN INICAR",
+          "presencia": "fuera"
         },
         "analistas": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "parcial"
+      "cobertura": "fuera"
     },
     {
       "id": "Correcciones-19",
@@ -3349,33 +3275,15 @@
       "nota": "",
       "frentes": {
         "gif": {
-          "raw": "EN PROCESO",
-          "presencia": "proceso"
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
         },
         "analistas": {
           "raw": "SIN INICIAR",
           "presencia": "fuera"
         }
       },
-      "cobertura": "parcial"
-    },
-    {
-      "id": "Correcciones-20",
-      "linea": "Correcciones",
-      "nombre": "Formato Realimentación vigente",
-      "area": "",
-      "nota": "",
-      "frentes": {
-        "gif": {
-          "raw": "EN PROCESO",
-          "presencia": "proceso"
-        },
-        "analistas": {
-          "raw": "SIN INICIAR",
-          "presencia": "fuera"
-        }
-      },
-      "cobertura": "parcial"
+      "cobertura": "fuera"
     },
     {
       "id": "Diplomado de salud-2",
@@ -3488,7 +3396,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-8",
+      "id": "Diplomado de salud-9",
       "linea": "Diplomado de salud",
       "nombre": "30. Primeros Auxilios Psicologicos",
       "area": "",
@@ -3510,7 +3418,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-9",
+      "id": "Diplomado de salud-10",
       "linea": "Diplomado de salud",
       "nombre": "32. Curso inteligencia Artificial en Salud: usos eticos y tendencias globales",
       "area": "",
@@ -3532,7 +3440,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-10",
+      "id": "Diplomado de salud-11",
       "linea": "Diplomado de salud",
       "nombre": "34. Curso Redaccion de Articulos Cientificos",
       "area": "",
@@ -3554,7 +3462,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-11",
+      "id": "Diplomado de salud-13",
       "linea": "Diplomado de salud",
       "nombre": "39. Curso corto de PAMEC y Mejoramiento continuo de la calidad",
       "area": "",
@@ -3576,7 +3484,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-12",
+      "id": "Diplomado de salud-16",
       "linea": "Diplomado de salud",
       "nombre": "40. Curso Certificación en Sueroterapia Clínica y Terapia Intravenosa Segura",
       "area": "",
@@ -3598,7 +3506,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-13",
+      "id": "Diplomado de salud-17",
       "linea": "Diplomado de salud",
       "nombre": "41. Curso Farmacovigilancia y Tecnovigilancia en Servicios de Salud",
       "area": "",
@@ -3620,7 +3528,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-14",
+      "id": "Diplomado de salud-18",
       "linea": "Diplomado de salud",
       "nombre": "42. Curso Preparacion de Bebidas Saludables Basadas en Proteinas Vegetales y Funciones para el Bienestar y el Rendimiento Fisico",
       "area": "",
@@ -3642,7 +3550,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-15",
+      "id": "Diplomado de salud-20",
       "linea": "Diplomado de salud",
       "nombre": "43. Curso Suplementos Nutricionales para deportistas (enfoque clinico-deportivo)",
       "area": "",
@@ -3664,7 +3572,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-16",
+      "id": "Diplomado de salud-21",
       "linea": "Diplomado de salud",
       "nombre": "44. Cursio alimentacion vegetariana y Vegana con enfoque funcional",
       "area": "",
@@ -3686,7 +3594,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-17",
+      "id": "Diplomado de salud-23",
       "linea": "Diplomado de salud",
       "nombre": "45. Curso Reposteria basica Productiva",
       "area": "",
@@ -3708,7 +3616,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-18",
+      "id": "Diplomado de salud-24",
       "linea": "Diplomado de salud",
       "nombre": "47. Inteligencia Artificial en la Práctica Odontológica Moderna",
       "area": "",
@@ -3730,7 +3638,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-19",
+      "id": "Diplomado de salud-25",
       "linea": "Diplomado de salud",
       "nombre": "48. Tele-Monitoreo Predictivo y Odontología Ubicua",
       "area": "",
@@ -3752,7 +3660,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-20",
+      "id": "Diplomado de salud-26",
       "linea": "Diplomado de salud",
       "nombre": "14. Curso corto asesoria de VIH",
       "area": "",
@@ -3774,7 +3682,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-21",
+      "id": "Diplomado de salud-27",
       "linea": "Diplomado de salud",
       "nombre": "15. Curso corto de lectura de Antibiograma",
       "area": "",
@@ -3796,7 +3704,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-22",
+      "id": "Diplomado de salud-28",
       "linea": "Diplomado de salud",
       "nombre": "19. Curso Corto Vacunación en Niños y Adultos",
       "area": "",
@@ -3818,7 +3726,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-23",
+      "id": "Diplomado de salud-29",
       "linea": "Diplomado de salud",
       "nombre": "20. Curso corto Esterilización en Odontología",
       "area": "",
@@ -3840,7 +3748,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-24",
+      "id": "Diplomado de salud-30",
       "linea": "Diplomado de salud",
       "nombre": "21. Curso Corto Historia Clínica Electrónica",
       "area": "",
@@ -3862,7 +3770,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-25",
+      "id": "Diplomado de salud-31",
       "linea": "Diplomado de salud",
       "nombre": "35. Curso corto: Fundamentos y Gestión del Cultivo Celular para Investigación Biomédica",
       "area": "",
@@ -3884,7 +3792,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-26",
+      "id": "Diplomado de salud-32",
       "linea": "Diplomado de salud",
       "nombre": "5. Soporte vital avanzado",
       "area": "",
@@ -3906,7 +3814,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-27",
+      "id": "Diplomado de salud-33",
       "linea": "Diplomado de salud",
       "nombre": "6. Soporte vital basico",
       "area": "",
@@ -3928,7 +3836,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-28",
+      "id": "Diplomado de salud-34",
       "linea": "Diplomado de salud",
       "nombre": "7. Atención Integral a Víctimas de Ataques con Agentes Químicos",
       "area": "",
@@ -3950,7 +3858,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-29",
+      "id": "Diplomado de salud-35",
       "linea": "Diplomado de salud",
       "nombre": "8. Acompañamiento y gestion del duelo",
       "area": "",
@@ -3972,7 +3880,7 @@
       "cobertura": "puerta"
     },
     {
-      "id": "Diplomado de salud-30",
+      "id": "Diplomado de salud-36",
       "linea": "Diplomado de salud",
       "nombre": "9. Seguridad del paciente",
       "area": "",
@@ -3994,7 +3902,7 @@
       "cobertura": "fuera"
     },
     {
-      "id": "Diplomado de salud-31",
+      "id": "Diplomado de salud-37",
       "linea": "Diplomado de salud",
       "nombre": "10. Atencion integral a la victima de violencia sexual",
       "area": "",
@@ -4016,7 +3924,7 @@
       "cobertura": "fuera"
     },
     {
-      "id": "Diplomado de salud-32",
+      "id": "Diplomado de salud-45",
       "linea": "Diplomado de salud",
       "nombre": "11. Toma de Citologia Cervico uterina",
       "area": "",
@@ -4038,7 +3946,7 @@
       "cobertura": "fuera"
     },
     {
-      "id": "Diplomado de salud-34",
+      "id": "Diplomado de salud-48",
       "linea": "Diplomado de salud",
       "nombre": "OTROS DIPLOMADOS",
       "area": "",
@@ -4058,6 +3966,334 @@
         }
       },
       "cobertura": "proceso"
+    },
+    {
+      "id": "Diplomado de salud-49",
+      "linea": "Diplomado de salud",
+      "nombre": "Diplomado cocina saludable y consciente",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "N/A",
+          "presencia": "na"
+        },
+        "analistas": {
+          "raw": "SIN INICIAR PLANTILLA",
+          "presencia": "fuera"
+        },
+        "presentadoras": {
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
+        }
+      },
+      "cobertura": "fuera"
+    },
+    {
+      "id": "Diplomado de salud-51",
+      "linea": "Diplomado de salud",
+      "nombre": "Diplomado Inteligencia Artificial Aplicada a la Investigacion Biomedica",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "N/A",
+          "presencia": "na"
+        },
+        "analistas": {
+          "raw": "SIN INICIAR PLANTILLA",
+          "presencia": "fuera"
+        },
+        "presentadoras": {
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
+        }
+      },
+      "cobertura": "fuera"
+    },
+    {
+      "id": "Diplomado de salud-52",
+      "linea": "Diplomado de salud",
+      "nombre": "Diplomado en telesalud y salud digital con aplicación de la inteligencia artificial",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "N/A",
+          "presencia": "na"
+        },
+        "analistas": {
+          "raw": "SIN INICIAR PLANTILLA",
+          "presencia": "fuera"
+        },
+        "presentadoras": {
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
+        }
+      },
+      "cobertura": "fuera"
+    },
+    {
+      "id": "Diplomado de salud-53",
+      "linea": "Diplomado de salud",
+      "nombre": "Diplomado en atención al adulto mayor y bienestar mental",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "N/A",
+          "presencia": "na"
+        },
+        "analistas": {
+          "raw": "SIN INICIAR PLANTILLA",
+          "presencia": "fuera"
+        },
+        "presentadoras": {
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
+        }
+      },
+      "cobertura": "fuera"
+    },
+    {
+      "id": "Diplomado de salud-57",
+      "linea": "Diplomado de salud",
+      "nombre": "Diplomado en psicología del comportamiento y psiconeuroinmunología: enfoque a la salud y bienestar",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "N/A",
+          "presencia": "na"
+        },
+        "analistas": {
+          "raw": "SIN INICIAR PLANTILLA",
+          "presencia": "fuera"
+        },
+        "presentadoras": {
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
+        }
+      },
+      "cobertura": "fuera"
+    },
+    {
+      "id": "Diplomado de salud-58",
+      "linea": "Diplomado de salud",
+      "nombre": "Curso Neurociencias y Regulacion emocional en el ambito educativo",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "N/A",
+          "presencia": "na"
+        },
+        "analistas": {
+          "raw": "SIN INICIAR PLANTILLA",
+          "presencia": "fuera"
+        },
+        "presentadoras": {
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
+        }
+      },
+      "cobertura": "fuera"
+    },
+    {
+      "id": "Diplomado de salud-59",
+      "linea": "Diplomado de salud",
+      "nombre": "Diplomado en cuidados paliativos",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "N/A",
+          "presencia": "na"
+        },
+        "analistas": {
+          "raw": "SIN INICIAR PLANTILLA",
+          "presencia": "fuera"
+        },
+        "presentadoras": {
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
+        }
+      },
+      "cobertura": "fuera"
+    },
+    {
+      "id": "Diplomado de salud-60",
+      "linea": "Diplomado de salud",
+      "nombre": "Diplomado en gestion del riesgo clinico",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "N/A",
+          "presencia": "na"
+        },
+        "analistas": {
+          "raw": "SIN INICIAR PLANTILLA",
+          "presencia": "fuera"
+        },
+        "presentadoras": {
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
+        }
+      },
+      "cobertura": "fuera"
+    },
+    {
+      "id": "Diplomado de salud-61",
+      "linea": "Diplomado de salud",
+      "nombre": "Diplomado Verificacion de condiciones de habilitacion en servicios de salud",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "N/A",
+          "presencia": "na"
+        },
+        "analistas": {
+          "raw": "SIN INICIAR PLANTILLA",
+          "presencia": "fuera"
+        },
+        "presentadoras": {
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
+        }
+      },
+      "cobertura": "fuera"
+    },
+    {
+      "id": "Diplomado de salud-62",
+      "linea": "Diplomado de salud",
+      "nombre": "Diplomado en nutrición orientada al adulto mayor",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "N/A",
+          "presencia": "na"
+        },
+        "analistas": {
+          "raw": "SIN INICIAR PLANTILLA",
+          "presencia": "fuera"
+        },
+        "presentadoras": {
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
+        }
+      },
+      "cobertura": "fuera"
+    },
+    {
+      "id": "Notebook-211",
+      "linea": "Notebook",
+      "nombre": "Especialización en Biotecnología",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "analistas": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        }
+      },
+      "cobertura": "completo"
+    },
+    {
+      "id": "Notebook-212",
+      "linea": "Notebook",
+      "nombre": "Ingeniería de Sistemas – Ibagué",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "analistas": {
+          "raw": "EN CURSO",
+          "presencia": "proceso"
+        }
+      },
+      "cobertura": "proceso"
+    },
+    {
+      "id": "Notebook-213",
+      "linea": "Notebook",
+      "nombre": "Ingeniería Logística",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "analistas": {
+          "raw": "EN CURSO",
+          "presencia": "proceso"
+        }
+      },
+      "cobertura": "proceso"
+    },
+    {
+      "id": "Notebook-214",
+      "linea": "Notebook",
+      "nombre": "Mercadeo y Publicidad",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "analistas": {
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
+        }
+      },
+      "cobertura": "parcial"
+    },
+    {
+      "id": "Notebook-215",
+      "linea": "Notebook",
+      "nombre": "Ingeniería de Datos e IA",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "analistas": {
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
+        }
+      },
+      "cobertura": "parcial"
+    },
+    {
+      "id": "Notebook-216",
+      "linea": "Notebook",
+      "nombre": "Contaduría Pública",
+      "area": "",
+      "nota": "",
+      "frentes": {
+        "gif": {
+          "raw": "TERMINADO",
+          "presencia": "dentro"
+        },
+        "analistas": {
+          "raw": "SIN INICIAR",
+          "presencia": "fuera"
+        }
+      },
+      "cobertura": "parcial"
     }
   ],
   "openDental": {
@@ -4097,9 +4333,14 @@
             "presencia": "dentro"
           },
           {
-            "etapa": "PDF",
+            "etapa": "GIF",
             "raw": "Completo",
             "presencia": "dentro"
+          },
+          {
+            "etapa": "Revista",
+            "raw": "Sin iniciar",
+            "presencia": "fuera"
           }
         ]
       },
@@ -4138,7 +4379,12 @@
             "presencia": "dentro"
           },
           {
-            "etapa": "PDF",
+            "etapa": "GIF",
+            "raw": "Completo",
+            "presencia": "dentro"
+          },
+          {
+            "etapa": "Revista",
             "raw": "Completo",
             "presencia": "dentro"
           }
@@ -4179,9 +4425,14 @@
             "presencia": "proceso"
           },
           {
-            "etapa": "PDF",
-            "raw": "En proceso",
-            "presencia": "proceso"
+            "etapa": "GIF",
+            "raw": "Completo",
+            "presencia": "dentro"
+          },
+          {
+            "etapa": "Revista",
+            "raw": "Sin iniciar",
+            "presencia": "fuera"
           }
         ]
       },
@@ -4220,7 +4471,12 @@
             "presencia": "fuera"
           },
           {
-            "etapa": "PDF",
+            "etapa": "GIF",
+            "raw": "Completo",
+            "presencia": "dentro"
+          },
+          {
+            "etapa": "Revista",
             "raw": "Sin iniciar",
             "presencia": "fuera"
           }
@@ -4261,7 +4517,12 @@
             "presencia": "fuera"
           },
           {
-            "etapa": "PDF",
+            "etapa": "GIF",
+            "raw": "Completo",
+            "presencia": "dentro"
+          },
+          {
+            "etapa": "Revista",
             "raw": "Sin iniciar",
             "presencia": "fuera"
           }
@@ -4283,8 +4544,8 @@
           },
           {
             "etapa": "Audiovisual",
-            "raw": "Sin iniciar",
-            "presencia": "fuera"
+            "raw": "Completo",
+            "presencia": "dentro"
           },
           {
             "etapa": "Instructivos",
@@ -4302,7 +4563,12 @@
             "presencia": "fuera"
           },
           {
-            "etapa": "PDF",
+            "etapa": "GIF",
+            "raw": "Completo",
+            "presencia": "dentro"
+          },
+          {
+            "etapa": "Revista",
             "raw": "Sin iniciar",
             "presencia": "fuera"
           }
@@ -4324,8 +4590,8 @@
           },
           {
             "etapa": "Audiovisual",
-            "raw": "Sin iniciar",
-            "presencia": "fuera"
+            "raw": "Completo",
+            "presencia": "dentro"
           },
           {
             "etapa": "Instructivos",
@@ -4334,8 +4600,8 @@
           },
           {
             "etapa": "Grabación",
-            "raw": "En proceso",
-            "presencia": "proceso"
+            "raw": "Completo",
+            "presencia": "dentro"
           },
           {
             "etapa": "Edición",
@@ -4343,7 +4609,12 @@
             "presencia": "fuera"
           },
           {
-            "etapa": "PDF",
+            "etapa": "GIF",
+            "raw": "Completo",
+            "presencia": "dentro"
+          },
+          {
+            "etapa": "Revista",
             "raw": "Sin iniciar",
             "presencia": "fuera"
           }
@@ -4365,8 +4636,8 @@
           },
           {
             "etapa": "Audiovisual",
-            "raw": "Sin iniciar",
-            "presencia": "fuera"
+            "raw": "Completo",
+            "presencia": "dentro"
           },
           {
             "etapa": "Instructivos",
@@ -4375,8 +4646,8 @@
           },
           {
             "etapa": "Grabación",
-            "raw": "Sin iniciar",
-            "presencia": "fuera"
+            "raw": "Completo",
+            "presencia": "dentro"
           },
           {
             "etapa": "Edición",
@@ -4384,7 +4655,12 @@
             "presencia": "fuera"
           },
           {
-            "etapa": "PDF",
+            "etapa": "GIF",
+            "raw": "En proceso",
+            "presencia": "proceso"
+          },
+          {
+            "etapa": "Revista",
             "raw": "Sin iniciar",
             "presencia": "fuera"
           }
@@ -4401,23 +4677,23 @@
           },
           {
             "etapa": "Guiones videos",
-            "raw": "Sin iniciar",
-            "presencia": "fuera"
+            "raw": "Completo",
+            "presencia": "dentro"
           },
           {
             "etapa": "Audiovisual",
-            "raw": "Sin iniciar",
-            "presencia": "fuera"
+            "raw": "Completo",
+            "presencia": "dentro"
           },
           {
             "etapa": "Instructivos",
-            "raw": "Sin iniciar",
-            "presencia": "fuera"
+            "raw": "Completo",
+            "presencia": "dentro"
           },
           {
             "etapa": "Grabación",
-            "raw": "Sin iniciar",
-            "presencia": "fuera"
+            "raw": "Completo",
+            "presencia": "dentro"
           },
           {
             "etapa": "Edición",
@@ -4425,7 +4701,12 @@
             "presencia": "fuera"
           },
           {
-            "etapa": "PDF",
+            "etapa": "GIF",
+            "raw": "En proceso",
+            "presencia": "proceso"
+          },
+          {
+            "etapa": "Revista",
             "raw": "Sin iniciar",
             "presencia": "fuera"
           }
@@ -4442,23 +4723,23 @@
           },
           {
             "etapa": "Guiones videos",
-            "raw": "Sin iniciar",
-            "presencia": "fuera"
+            "raw": "Completo",
+            "presencia": "dentro"
           },
           {
             "etapa": "Audiovisual",
-            "raw": "Sin iniciar",
-            "presencia": "fuera"
+            "raw": "Completo",
+            "presencia": "dentro"
           },
           {
             "etapa": "Instructivos",
-            "raw": "Sin iniciar",
-            "presencia": "fuera"
+            "raw": "Completo",
+            "presencia": "dentro"
           },
           {
             "etapa": "Grabación",
-            "raw": "Sin iniciar",
-            "presencia": "fuera"
+            "raw": "Completo",
+            "presencia": "dentro"
           },
           {
             "etapa": "Edición",
@@ -4466,7 +4747,12 @@
             "presencia": "fuera"
           },
           {
-            "etapa": "PDF",
+            "etapa": "GIF",
+            "raw": "En proceso",
+            "presencia": "proceso"
+          },
+          {
+            "etapa": "Revista",
             "raw": "Sin iniciar",
             "presencia": "fuera"
           }
@@ -4592,7 +4878,61 @@
         "nombre": "Etapa 4: Control de Calidad y Carga",
         "avance": 0.0
       }
-    ]
+    ],
+    "pausado": true
+  },
+  "practicas": {
+    "fases": [
+      {
+        "nombre": "Estructuración",
+        "raw": "Completado",
+        "entregables": "Propuesta e idea creativa aprobada",
+        "presencia": "dentro"
+      },
+      {
+        "nombre": "Planificación",
+        "raw": "Completado",
+        "entregables": "Plan de rodaje y guiones estructurados (14 videos)",
+        "presencia": "dentro"
+      },
+      {
+        "nombre": "Fase 1: Grabación / Rodaje",
+        "raw": "En pausa (Falta de equipos y estudio)",
+        "entregables": "Captura de video y audio para los 14 videos",
+        "presencia": "fuera"
+      },
+      {
+        "nombre": "Fase 2: Edición y Postproducción",
+        "raw": "Pendiente",
+        "entregables": "Montaje, edicion de audio, colorización y graficos",
+        "presencia": "fuera"
+      },
+      {
+        "nombre": "Fase Final: Control de Calidad",
+        "raw": "Pendiente",
+        "entregables": "Revisión, correcciones y entrega final",
+        "presencia": "fuera"
+      }
+    ],
+    "etapas": [
+      {
+        "nombre": "Etapa 1: Preproducción (Idea, Guiones y Plan de Rodaje)",
+        "avance": 1.0
+      },
+      {
+        "nombre": "Etapa 2: Rodaje y Captura (Producción)",
+        "avance": 0.0
+      },
+      {
+        "nombre": "Etapa 3: Postproducción Audiovisual",
+        "avance": 0.0
+      },
+      {
+        "nombre": "Etapa 4: Control de Calidad y Entrega",
+        "avance": 0.0
+      }
+    ],
+    "pausado": true
   },
   "tendencias": {
     "pausado": true,

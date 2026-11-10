@@ -6,7 +6,7 @@ from pathlib import Path
 
 import openpyxl
 
-SRC = Path(r"c:\Users\sebas\Downloads\INFORME DE PROYECTOS FÁBRICA DE CONTENIDO - 2026 (3).xlsx")
+SRC = Path(r"c:\Users\sebas\Downloads\INFORME DE PROYECTOS FÁBRICA DE CONTENIDO - 2026 (7).xlsx")
 OUT = Path(__file__).resolve().parents[1] / "src" / "data" / "informeFabrica2026.json"
 
 
@@ -35,11 +35,13 @@ def presencia(raw) -> str | None:
     token = fold(raw)
     if token in ("N/A", "NA", "-"):
         return "na"
-    if "SIN INICIAR" in token or "PAUSA" in token:
+    if "SIN INICIAR" in token or "SIN INICAR" in token or "PAUSA" in token or "PENDIENTE" in token:
         return "fuera"
-    if "ALGUNOS" in token or "SE GRAB" in token:
+    if "ALGUNOS" in token or "SE GRAB" in token or "EN CURSO" in token:
         return "proceso"
     if "CORRECCION" in token or "EN PROCESO" in token:
+        return "proceso"
+    if "INCOMPLETO" in token:
         return "proceso"
     if any(k in token for k in ("TERMINADO", "COMPLETADO", "COMPLETO", "TERMINADOS")):
         return "dentro"
@@ -75,11 +77,11 @@ def nota_util(raw) -> str:
 
 def load_programas(wb):
     specs = [
-        ("Tania ", "Tania", {"gif": 1, "analistas": 2, "presentadoras": 3}, 4, None),
-        ("Producto ", "Producto", {"gif": 1, "analistas": 2}, 3, None),
-        ("Registro Calificado", "Registro calificado", {"gif": 1, "analistas": 2}, 3, None),
-        ("Diplomados Internos", "Diplomados internos", {"gif": 2, "analistas": 3, "presentadoras": 4}, 5, 1),
-        ("Correciones", "Correcciones", {"gif": 1, "analistas": 2}, None, None),
+        ("Tania ", "Tania", {"gif": 3, "analistas": 4, "presentadoras": 5}, 6, None),
+        ("Producto ", "Producto", {"gif": 3, "analistas": 4}, 5, None),
+        ("Registro Calificado", "Registro calificado", {"gif": 3, "analistas": 4}, 5, None),
+        ("Diplomados Internos", "Diplomados internos", {"gif": 4, "analistas": 5, "presentadoras": 6}, 7, 1),
+        ("Correciones", "Correcciones", {"gif": 3, "analistas": 4, "correcciones": 5}, 6, None),
         ("Diplomado de Salud", "Diplomado de salud", {"gif": 1, "analistas": 2, "presentadoras": 3}, None, None),
     ]
     programas = []
@@ -116,6 +118,75 @@ def load_programas(wb):
                     "cobertura": cobertura(frentes),
                 }
             )
+    overlay_virtualizacion(wb, programas)
+    programas.extend(load_notebook(wb))
+    return programas
+
+
+def overlay_virtualizacion(wb, programas):
+    """La hoja consolidada trae el estado más nuevo cuando difiere de la hoja de la línea."""
+    if "Virtualización" not in wb.sheetnames:
+        return
+    frente_idx = {"gif": 5, "analistas": 6, "presentadoras": 7, "correcciones": 8}
+    index = {}
+    for row in wb["Virtualización"].iter_rows(min_row=2, values_only=True):
+        if not row or not row[0] or not row[1]:
+            continue
+        categoria = fold(str(row[0]).replace("–", "-").replace("—", "-"))
+        if categoria.startswith("DIPLOMADO DE SALUD"):
+            categoria = "DIPLOMADO DE SALUD"
+        frentes = {}
+        for key, idx in frente_idx.items():
+            raw = clean(row[idx]) if idx < len(row) else ""
+            if raw and fold(raw) not in ("NA", "N/A"):
+                frentes[key] = raw
+        nota = nota_util(row[9]) if len(row) > 9 else ""
+        index[(categoria, fold(row[1]))] = {"frentes": frentes, "nota": nota}
+    for programa in programas:
+        hit = index.get((fold(programa["linea"]), fold(programa["nombre"])))
+        if not hit:
+            continue
+        for key, raw in hit["frentes"].items():
+            actual = programa["frentes"].get(key)
+            if actual and fold(actual["raw"]) == fold(raw):
+                continue
+            # La hoja de la línea manda. La consolidada solo precisa un estado que ya trae.
+            if actual and fold(actual["raw"]) not in fold(raw):
+                continue
+            programa["frentes"][key] = {"raw": raw, "presencia": presencia(raw)}
+        if not programa["nota"] and hit["nota"]:
+            programa["nota"] = hit["nota"]
+        programa["cobertura"] = cobertura(programa["frentes"])
+
+
+def load_notebook(wb):
+    if "Virtualización" not in wb.sheetnames:
+        return []
+    programas = []
+    for i, row in enumerate(wb["Virtualización"].iter_rows(min_row=2, values_only=True), 2):
+        if not row or not row[0] or "NOTEBOOK" not in fold(row[0]):
+            continue
+        nombre = pretty(row[1])
+        if not nombre:
+            continue
+        frentes = {}
+        for key, idx in (("gif", 5), ("analistas", 6), ("presentadoras", 7), ("correcciones", 8)):
+            raw = clean(row[idx]) if idx < len(row) else ""
+            if raw and fold(raw) not in ("NA", "N/A"):
+                frentes[key] = {"raw": raw, "presencia": presencia(raw)}
+        if not frentes:
+            continue
+        programas.append(
+            {
+                "id": f"Notebook-{i}",
+                "linea": "Notebook",
+                "nombre": nombre,
+                "area": "",
+                "nota": nota_util(row[9]) if len(row) > 9 else "",
+                "frentes": frentes,
+                "cobertura": cobertura(frentes),
+            }
+        )
     return programas
 
 
@@ -128,7 +199,8 @@ def load_dental(wb):
         ("Instructivos", 6),
         ("Grabación", 7),
         ("Edición", 8),
-        ("PDF", 9),
+        ("GIF", 9),
+        ("Revista", 10),
     ]
     modulos = []
     for i, row in enumerate(ws.iter_rows(min_row=50, max_row=59, values_only=True), 50):
@@ -179,7 +251,40 @@ def load_escuela(wb):
             continue
         avance = row[2]
         etapas.append({"nombre": nombre, "avance": float(avance or 0)})
-    return {"fases": fases, "etapas": etapas}
+    pausado = False
+    for row in ws.iter_rows(max_col=4, values_only=True):
+        if any(value and "PROYECTO EN PAUSA" in fold(value) for value in row):
+            pausado = True
+            break
+    return {"fases": fases, "etapas": etapas, "pausado": pausado}
+
+
+def load_practicas(wb):
+    if "Practicas" not in wb.sheetnames:
+        return {"fases": [], "etapas": [], "pausado": False}
+    ws = wb["Practicas"]
+    fases = []
+    for row in ws.iter_rows(min_row=6, max_row=10, values_only=True):
+        nombre = clean(row[1])
+        raw = clean(row[2])
+        if not nombre or fold(nombre) == "FASE / MODULO":
+            continue
+        fases.append(
+            {
+                "nombre": nombre,
+                "raw": raw,
+                "entregables": clean(row[3]),
+                "presencia": presencia(raw),
+            }
+        )
+    etapas = []
+    for row in ws.iter_rows(min_row=16, max_row=19, values_only=True):
+        nombre = clean(row[1])
+        if not nombre:
+            continue
+        avance = row[2]
+        etapas.append({"nombre": nombre, "avance": float(avance or 0)})
+    return {"fases": fases, "etapas": etapas, "pausado": any("PAUSA" in fold(fase["raw"]) for fase in fases)}
 
 
 def load_tendencias(wb):
@@ -296,6 +401,7 @@ def main():
         "programas": load_programas(wb),
         "openDental": load_dental(wb),
         "escuela": load_escuela(wb),
+        "practicas": load_practicas(wb),
         "tendencias": load_tendencias(wb),
         "bienestar": load_bienestar(wb),
         "remasterizacion": load_remaster(wb),

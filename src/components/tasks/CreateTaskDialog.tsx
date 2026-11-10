@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useProfiles } from '@/hooks/useProfiles';
+import { AssigneeSelect } from '@/components/tasks/AssigneeSelect';
 import { useCreateTask, useTaskStatuses } from '@/hooks/useTasks';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAsignaturasByPrograma } from '@/hooks/useAsignaturas';
@@ -182,19 +183,12 @@ export function CreateTaskDialog({ open, onOpenChange, projectId, tipoPrograma }
               {canAssignTasks && (
                 <div className="space-y-2">
                   <Label htmlFor="assignee">Responsable</Label>
-                  <Select value={assigneeId || "unassigned"} onValueChange={(v) => setAssigneeId(v === "unassigned" ? "" : v)} disabled={profilesLoading}>
-                    <SelectTrigger>
-                      <SelectValue placeholder={profilesLoading ? "Cargando..." : "Seleccionar responsable"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="unassigned">Sin asignar</SelectItem>
-                      {profiles.map((profile) => (
-                        <SelectItem key={profile.id} value={profile.id}>
-                          {profile.full_name || profile.email}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <AssigneeSelect
+                    profiles={profiles}
+                    value={assigneeId}
+                    onChange={setAssigneeId}
+                    loading={profilesLoading}
+                  />
                 </div>
               )}
             </FormSection>

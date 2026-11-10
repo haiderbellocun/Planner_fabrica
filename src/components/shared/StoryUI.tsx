@@ -101,21 +101,22 @@ interface HeroBannerProps {
   story: ReactNode;
   stats?: HeroStat[];
   className?: string;
+  centered?: boolean;
 }
 
-export function HeroBanner({ eyebrow, story, stats, className }: HeroBannerProps) {
+export function HeroBanner({ eyebrow, story, stats, className, centered }: HeroBannerProps) {
   return (
-    <section className={cn('hero-banner', className)}>
+    <section className={cn('hero-banner', centered && 'text-center', className)}>
       <p className="relative text-xs font-medium text-white/90 mb-2.5">
         {eyebrow}
       </p>
-      <p className="relative text-xl leading-relaxed max-w-2xl mb-0" style={{ textWrap: 'balance' }}>
+      <p className={cn('relative text-xl leading-relaxed mb-0', centered ? 'w-full' : 'max-w-2xl')} style={{ textWrap: 'balance' }}>
         {story}
       </p>
       {stats && stats.length > 0 && (
-        <div className="relative flex flex-wrap gap-9 items-end mt-6">
+        <div className={cn('relative mt-6', centered ? 'grid grid-cols-3 gap-6' : 'flex flex-wrap gap-9 items-end')}>
           {stats.map((s, i) => (
-            <div key={i}>
+            <div key={i} className={cn(centered && 'text-center')}>
               <div className="figure text-4xl font-semibold leading-none">{s.value}</div>
               <div className="text-xs text-white/90 mt-1.5">
                 {s.label}

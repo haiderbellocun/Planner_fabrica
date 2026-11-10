@@ -30,6 +30,12 @@ export default function Equipos() {
   const unassignedProfiles = profiles
     .filter((p) => !assignedProfileIds.has(p.id))
     .sort((a, b) => (a.full_name ?? '').localeCompare(b.full_name ?? ''));
+  const analistasEquipo = equipos.find((e) => e.name === 'Analistas');
+  const analistasMembers = [...(analistasEquipo?.members ?? [])].sort((a, b) =>
+    (a.full_name ?? '').localeCompare(b.full_name ?? '', 'es')
+  );
+  const equiposVisibles = equipos.filter((e) => e.id !== analistasEquipo?.id && e.name !== 'Equipo nuevo');
+  const equiposEnPantalla = equipos.filter((e) => e.name !== 'Equipo nuevo');
 
   const handleEdit = (equipo: Equipo) => {
     setSelectedEquipo(equipo);
@@ -41,7 +47,7 @@ export default function Equipos() {
       <PageHeader
         icon={Users}
         title="Equipos"
-        description="Gestiona los 5 equipos de trabajo: nombre, color y miembros."
+        description="Gestiona los equipos de trabajo: nombre, color y miembros."
         className="mb-0 md:mb-0"
       />
 
@@ -61,12 +67,12 @@ export default function Equipos() {
       ) : (
         <>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <StatTile label="Equipos formados" value={`${equipos.length}/5`} />
+          <StatTile label="Equipos formados" value={`${equiposEnPantalla.filter((e) => e.members.length > 0).length}/${equiposEnPantalla.length}`} />
           <StatTile label="Personas asignadas" value={equipos.reduce((s, e) => s + e.members.length, 0)} />
           <StatTile
             label="Sin miembros"
-            value={equipos.filter(e => e.members.length === 0).length}
-            pill={equipos.some(e => e.members.length === 0) ? { tone: 'warning', label: 'Pendiente' } : { tone: 'good', label: 'Completo' }}
+            value={equiposEnPantalla.filter(e => e.members.length === 0).length}
+            pill={equiposEnPantalla.some(e => e.members.length === 0) ? { tone: 'warning', label: 'Pendiente' } : { tone: 'good', label: 'Completo' }}
           />
           <StatTile
             label="Personas sin equipo"
@@ -75,13 +81,71 @@ export default function Equipos() {
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {equipos.map((equipo) => (
+          <Card className="overflow-hidden">
+            <CardContent className="p-0">
+              <div
+                style={{ borderLeft: '4px solid #0D9488' }}
+                className="p-4 space-y-3 cursor-pointer"
+                onClick={() => analistasEquipo && navigate(`/equipos/${analistasEquipo.id}/plan`)}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="font-medium truncate">Analistas</h3>
+                  <div className="flex items-center shrink-0" onClick={(event) => event.stopPropagation()}>
+                    <Button aria-label="Ver plan semanal de analistas"
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => analistasEquipo && navigate(`/equipos/${analistasEquipo.id}/plan`)}
+                      title="Ver plan semanal"
+                    >
+                      <CalendarDays className="h-4 w-4" />
+                    </Button>
+                    {isProjectLeader && analistasEquipo && (
+                      <Button aria-label="Editar equipo"
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => handleEdit(analistasEquipo)}
+                        title="Editar equipo"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+                {analistasMembers.length > 0 ? (
+                  <div className="flex items-center -space-x-2">
+                    {analistasMembers.slice(0, 6).map((m) => (
+                      <Avatar key={m.id} className="h-7 w-7 ring-2 ring-white" title={m.full_name ?? ''}>
+                        <AvatarImage src={m.avatar_url || undefined} />
+                        <AvatarFallback className="text-2xs font-semibold bg-primary/20 text-primary">
+                          {m.full_name?.charAt(0) ?? '?'}
+                        </AvatarFallback>
+                      </Avatar>
+                    ))}
+                    {analistasMembers.length > 6 && (
+                      <div className="h-7 w-7 rounded-full ring-2 ring-white bg-muted flex items-center justify-center text-2xs font-semibold text-muted-foreground">
+                        +{analistasMembers.length - 6}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">Sin miembros asignados</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+          {equiposVisibles.map((equipo) => (
             <Card key={equipo.id} className="overflow-hidden">
               <CardContent className="p-0">
-                <div style={{ borderLeft: `4px solid ${equipo.color}` }} className="p-4 space-y-3">
+                <div
+                  style={{ borderLeft: `4px solid ${equipo.color}` }}
+                  className="p-4 space-y-3 cursor-pointer"
+                  onClick={() => navigate(`/equipos/${equipo.id}/plan`)}
+                >
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="font-medium truncate">{equipo.name}</h3>
-                    <div className="flex items-center shrink-0">
+                    <div className="flex items-center shrink-0" onClick={(event) => event.stopPropagation()}>
                       <Button aria-label="Ver plan semanal"
                         type="button"
                         size="icon"

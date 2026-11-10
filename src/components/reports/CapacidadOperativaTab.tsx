@@ -4,7 +4,7 @@
 // y people-workload (distribución por proyecto); no agrega endpoints nuevos.
 import { activatable, activatableRow } from '@/lib/a11y';
 import { toLocalISODate } from '@/lib/dates';
-import { useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { Search, Users, HelpCircle, ArrowUp, ArrowDown, ArrowUpDown, AlertTriangle, FileWarning, PieChart, CheckCircle2 } from 'lucide-react';
 import { BarChart, Bar, AreaChart, Area, XAxis, YAxis, CartesianGrid, Cell, LabelList, ReferenceLine } from 'recharts';
 import { Card, CardContent } from '@/components/ui/card';
@@ -33,9 +33,10 @@ import {
 } from '@/hooks/useReports';
 import { useProjects, type ProjectWithDetails } from '@/hooks/useProjects';
 import {
-  aggregatePeriodKpis, backlogHeadroom, currentWeekCapacityForTrend, forecastWeekLabel, unestimatedTasksForPeriod,
+  aggregatePeriodKpis, backlogHeadroom, forecastWeekLabel, unestimatedTasksForPeriod,
   occupancyBand, occupancyBandByLevel, occupancyLevel, occupancyPct, formatOccupancyPct, OCCUPANCY_LEVELS,
-  periodSnapshot, weeklyTeamCapacity, type PeriodKey, type Tone, type OccupancyLevel,
+  periodSnapshot, projectMember, projectTeams, projectionHorizon, weeklyTeamCapacity,
+  type PeriodKey, type ProjectionSlice, type TeamProjection, type Tone, type OccupancyLevel,
 } from '@/lib/capacityMetrics';
 import { OCCUPANCY_HEX } from '@/components/reports/occupancyStyles';
 import { TotalOccupancyCard } from '@/components/reports/TotalOccupancyCard';
@@ -93,6 +94,7 @@ interface OperativeRow {
   id: string;
   full_name: string;
   cargo: string | null;
+  equipo_name: string | null;
   avatar_url: string | null;
   weekly_hours_capacity: number;
   current: CapacityForecastMember['current'];
@@ -115,6 +117,7 @@ function buildRows(
       id: m.id,
       full_name: m.full_name,
       cargo: m.cargo,
+      equipo_name: m.equipo_name ?? null,
       avatar_url: m.avatar_url,
       weekly_hours_capacity: m.weekly_hours_capacity,
       current: m.current,
@@ -143,6 +146,81 @@ function WeekAxisTick({ x, y, payload, index }: { x?: number; y?: number; payloa
         </text>
       )}
     </g>
+  );
+}
+
+function LensToggle({ lens, onLens }: { lens: 'week' | 'month'; onLens: (lens: 'week' | 'month') => void }) {
+  return (
+    <div className="inline-flex rounded-full bg-muted p-0.5" role="group" aria-label="Vista de la proyección">
+      {([['week', 'Semanal'], ['month', 'Mensual']] as const).map(([value, label]) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={lens === value}
+          onClick={() => onLens(value)}
+          className={cn(
+            'px-3 py-1 rounded-full text-xs font-semibold transition-colors',
+            lens === value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function TeamProjectionBoard({ teams, lens }: { teams: TeamProjection[]; lens: 'week' | 'month' }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+      {teams.map((team) => (
+        <Card key={team.id} className={CARD_CLASS} data-testid={`equipo-${team.id}`}>
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-sm font-bold">{team.label}</p>
+              <p className="text-2xs text-muted-foreground tabular-nums">
+                {team.people} {team.people === 1 ? 'persona' : 'personas'}
+              </p>
+            </div>
+            {team.people === 0 ? (
+              <p className="text-xs text-muted-foreground">Nadie de este equipo está en el alcance.</p>
+            ) : lens === 'week' ? (
+              <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+                {team.weeks.map((slice) => (
+                  <SliceRow key={slice.key} slice={slice} label={weekRangeLabel(slice.key)} />
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {team.months.map((slice) => (
+                  <div key={slice.key}>
+                    <SliceRow slice={slice} label={slice.label} />
+                    <p className="text-2xs text-muted-foreground mt-0.5">
+                      {formatHours(slice.horas)} de {formatHours(slice.capacidad)}
+                      {slice.holidays.length > 0 ? ` · festivo: ${slice.holidays.join(', ')}` : ' · sin festivos'}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {team.sinFecha > 0 && (
+              <p className="text-2xs text-muted-foreground">
+                {formatHours(team.sinFecha)} sin fecha: no entran en el porcentaje.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function SliceRow({ slice, label }: { slice: ProjectionSlice; label: string }) {
+  return (
+    <div className="flex items-center justify-between gap-2 text-xs">
+      <span className="text-muted-foreground truncate">{label}</span>
+      <span className="font-semibold tabular-nums shrink-0">{formatOccupancyPct(slice.pctExact)}</span>
+    </div>
   );
 }
 
@@ -323,22 +401,10 @@ function WeekTrendTooltip({ active, payload }: { active?: boolean; payload?: Arr
       <p className="font-semibold text-sm text-foreground mb-1.5">
         Semana {d.label}{d.isCurrent ? ' · Semana actual' : ''}
       </p>
-      {d.isCurrent ? (
-        <>
-          <TooltipRow label="Capacidad semanal" value={formatHours(d.capacidad)} />
-          <TooltipRow label="Capacidad restante" value={formatHours(d.capacidadRestante ?? 0)} />
-          <TooltipRow label="Horas comprometidas restantes" value={formatHours(d.carga)} />
-          <TooltipRow label="Capacidad disponible" value={formatSignedHours(d.disponible)} />
-          <TooltipRow label="Ocupación restante" value={formatOccupancyPct(d.pctExact)} />
-        </>
-      ) : (
-        <>
-          <TooltipRow label="Capacidad" value={formatHours(d.capacidad)} />
-          <TooltipRow label="Comprometidas" value={formatHours(d.carga)} />
-          <TooltipRow label="Capacidad disponible" value={formatSignedHours(d.disponible)} />
-          <TooltipRow label="Ocupación" value={formatOccupancyPct(d.pctExact)} />
-        </>
-      )}
+      <TooltipRow label="Capacidad hábil" value={formatHours(d.capacidad)} />
+      <TooltipRow label="Comprometidas" value={formatHours(d.carga)} />
+      <TooltipRow label="Disponible" value={formatSignedHours(d.disponible)} />
+      <TooltipRow label="Ocupación" value={formatOccupancyPct(d.pctExact)} />
     </div>
   );
 }
@@ -457,13 +523,17 @@ export function CapacidadOperativaTab() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [showZeroLoad, setShowZeroLoad] = useState(false);
+  const [lens, setLens] = useState<'week' | 'month'>('week');
+  const horizon = projectionHorizon(toLocalISODate(new Date()));
   const [sortCol, setSortCol] = useState<SortCol | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
 
   const { data: forecast, isLoading: loadingForecast, isError: errorForecast, error: forecastErr, refetch: refetchForecast, isFetching: fetchingForecast, isPlaceholderData: forecastStale } = useReportCapacityForecast({
     ...(cargoFilter !== 'all' ? { cargo: cargoFilter } : {}),
     ...(projectFilter !== 'all' ? { project_id: projectFilter } : {}),
-    weeks: 4,
+    weeks: horizon.weeks,
+    active_only: true,
+    through: horizon.through,
   });
   const { total: factoryTotal } = useFactoryOccupancy();
   const { data: workload, isLoading: loadingWorkload, isError: errorWorkload, error: workloadErr, refetch: refetchWorkload, isFetching: fetchingWorkload } = useReportPeopleWorkload();
@@ -517,28 +587,23 @@ export function CapacidadOperativaTab() {
   }, [tableRows, periodKey]);
 
   const trendData = useMemo(() => {
-    const capacidadTotal = Math.round(tableRows.reduce((s, r) => s + r.weekly_hours_capacity, 0) * 100) / 100;
-    const capacidadRestanteTotal = currentWeekCapacityForTrend(capacidadTotal);
     const weeksArr = tableRows[0]?.weeks ?? [];
     return weeksArr.map((w, i) => {
       const isCurrent = w.es_semana_actual;
-      // weeks[i].horas ya viene repartido por el backend entre "ahora" y el
-      // vencimiento de cada tarea (incluye lo vencido, lo que vence esta semana, y la
-      // porción que le toca a esta semana de tareas que vencen más adelante) — es la
-      // MISMA fuente para las 4 semanas, así no hay un salto de fórmula entre el punto
-      // 0 y el resto que no tenga que ver con la carga real.
       const carga = Math.round(
         tableRows.reduce((s, r) => s + (r.weeks[i]?.horas ?? 0), 0) * 100,
       ) / 100;
-      const capacidad = isCurrent ? capacidadRestanteTotal : capacidadTotal;
+      const capacidad = Math.round(
+        tableRows.reduce((s, r) => s + (r.weeks[i]?.capacidad ?? r.weekly_hours_capacity), 0) * 100,
+      ) / 100;
       const disponible = Math.round((capacidad - carga) * 100) / 100;
       const { exact: pctExact, pct } = occupancyPct(carga, capacidad);
       return {
         week_start: w.week_start,
         label: weekRangeLabel(w.week_start),
         isCurrent,
-        capacidad: capacidadTotal,
-        capacidadRestante: isCurrent ? capacidadRestanteTotal : null,
+        capacidad,
+        capacidadRestante: null,
         carga,
         disponible,
         pct,
@@ -703,15 +768,35 @@ export function CapacidadOperativaTab() {
       return { id: r.id, name: r.full_name, horas, semanas, labelText: `${formatHours(horas)} · ${semanas} sem` };
     }), [backlogSummary]);
 
+  const projectionToday = toLocalISODate(new Date());
+  const teamBoards = useMemo(() => projectTeams(tableRows, projectionToday), [tableRows, projectionToday]);
+  const memberProjection = useMemo(() => {
+    const map = new Map(tableRows.map((r) => [r.id, projectMember(r, projectionToday)]));
+    return map;
+  }, [tableRows, projectionToday]);
   const heatmapRows = useMemo(() => {
-    const withMax = tableRows.map((r) => ({
-      r,
-      maxPct: r.weeks.reduce((max, w) => Math.max(max, w.utilizacion_pct), 0),
-    }));
-    const sorted = [...withMax].sort((a, b) => b.maxPct - a.maxPct);
-    const visible = showZeroLoad ? sorted : sorted.filter((x) => x.maxPct > 0);
-    return { all: sorted.map((x) => x.r), visible: visible.map((x) => x.r) };
-  }, [tableRows, showZeroLoad]);
+    const withMax = tableRows.map((r) => {
+      const projected = memberProjection.get(r.id);
+      const slices = lens === 'month' ? projected?.months ?? [] : r.weeks;
+      const maxPct = slices.reduce((max, slice) => {
+        const pct = 'utilizacion_pct' in slice ? slice.utilizacion_pct : slice.pctExact;
+        return Math.max(max, pct);
+      }, 0);
+      return { r, maxPct };
+    });
+    const byId = new Map(withMax.map((x) => [x.r.id, x]));
+    const groups = teamBoards.map((team) => {
+      const rows = team.memberIds
+        .map((id) => byId.get(id))
+        .filter((x): x is { r: OperativeRow; maxPct: number } => !!x)
+        .sort((a, b) => b.maxPct - a.maxPct);
+      const visible = showZeroLoad ? rows : rows.filter((x) => x.maxPct > 0);
+      return { team, visible };
+    });
+    const all = withMax.map((x) => x.r);
+    const visible = groups.flatMap((g) => g.visible.map((x) => x.r));
+    return { all, visible, groups };
+  }, [tableRows, showZeroLoad, lens, teamBoards, memberProjection]);
 
   const handleSort = (col: SortCol) => {
     if (sortCol !== col) {
@@ -938,8 +1023,8 @@ export function CapacidadOperativaTab() {
         <section>
           <SectionHeader tag="Visual" title="Ocupación proyectada" />
           <p className="text-xs text-muted-foreground -mt-3 mb-4">
-            Porcentaje de capacidad comprometida durante las próximas semanas. La semana actual se mide contra la capacidad
-            que le queda (días hábiles restantes; en fin de semana, la semana completa) y las siguientes contra la capacidad semanal completa.
+            Cada punto compara las horas con fecha de esa semana con las horas hábiles de la semana: lunes a viernes, 8 h,
+            festivos descontados. Cubre lo que queda de este mes y el mes siguiente, solo de proyectos activos.
           </p>
           {trendData.length === 0 ? (
             <EmptyState message="No hay semanas proyectadas para los filtros seleccionados." />
@@ -992,10 +1077,27 @@ export function CapacidadOperativaTab() {
 
       <section>
         <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
-          <div>
-            <SectionHeader tag="Detalle" title="Capacidad próximas semanas por persona" className="mb-1" />
+          <div className="max-w-2xl">
+            <SectionHeader tag="Equipos" title="Proyección por equipo" className="mb-1" />
             <p className="text-xs text-muted-foreground">
-              Ocupación semanal por persona — el detalle detrás de la línea macro de arriba.
+              GIF, Audiovisual, Analistas y Desarrollo. Este mes usa los días hábiles que faltan; el siguiente, el mes completo.
+              Lunes a viernes, 08:00 a 17:00, 8 h por día. Los festivos no suman capacidad. Solo proyectos activos.
+              {forecast.schedule?.this_week_holidays?.length ? ` Esta semana ya descuenta: ${forecast.schedule.this_week_holidays.map((h) => h.name).join(', ')}.` : ''}
+            </p>
+          </div>
+          <LensToggle lens={lens} onLens={setLens} />
+        </div>
+        <TeamProjectionBoard teams={teamBoards} lens={lens} />
+      </section>
+
+      <section>
+        <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
+          <div>
+            <SectionHeader tag="Detalle" title={lens === 'week' ? 'Capacidad próximas semanas por persona' : 'Capacidad de este mes y el siguiente por persona'} className="mb-1" />
+            <p className="text-xs text-muted-foreground">
+              {lens === 'week'
+                ? 'Ocupación semanal por persona, agrupada por equipo. La semana con festivo tiene menos horas de capacidad.'
+                : `Ocupación del mes por persona. ${teamBoards[0]?.months[0]?.label ?? 'Este mes'} cuenta los días que faltan; ${teamBoards[0]?.months[1]?.label ?? 'el siguiente'}, el mes entero.`}
             </p>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
@@ -1024,7 +1126,7 @@ export function CapacidadOperativaTab() {
                   <thead>
                     <tr>
                       <th className="text-left px-2 pb-1 font-semibold text-muted-foreground">Colaborador</th>
-                      {heatmapWeeks.map((w) => (
+                      {lens === 'week' ? heatmapWeeks.map((w) => (
                         <th
                           key={w.week_start}
                           className={cn(
@@ -1037,21 +1139,39 @@ export function CapacidadOperativaTab() {
                             <div className="text-2xs font-bold ">Semana actual</div>
                           )}
                         </th>
+                      )) : (teamBoards[0]?.months ?? []).map((month) => (
+                        <th key={month.key} className="px-1 pb-1 font-semibold text-muted-foreground whitespace-nowrap">{month.label}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {heatmapRows.visible.map((r) => (
-                      <tr key={r.id}>
-                        <td className="px-2 py-1 min-w-[160px]">
-                          <PersonIdentity row={r} onClick={() => openPerson(r.id)} />
-                        </td>
-                        {r.weeks.map((w) => (
-                          <td key={w.week_start} className={cn('px-1', w.es_semana_actual && 'bg-primary/5 rounded-md')}>
-                            <HeatCell pctExact={occupancyPct(w.horas, r.weekly_hours_capacity).exact} />
-                          </td>
-                        ))}
-                      </tr>
+                    {heatmapRows.groups.map((group) => (
+                      group.visible.length === 0 ? null : (
+                        <Fragment key={group.team.id}>
+                          <tr>
+                            <td colSpan={1 + (lens === 'week' ? heatmapWeeks.length : (teamBoards[0]?.months.length ?? 0))} className="px-2 pt-3 pb-1 text-xs font-bold text-foreground">
+                              {group.team.label}
+                              <span className="font-normal text-muted-foreground"> · {group.team.people} {group.team.people === 1 ? 'persona' : 'personas'}</span>
+                            </td>
+                          </tr>
+                          {group.visible.map(({ r }) => (
+                            <tr key={r.id}>
+                              <td className="px-2 py-1 min-w-[160px]">
+                                <PersonIdentity row={r} onClick={() => openPerson(r.id)} />
+                              </td>
+                              {lens === 'week' ? r.weeks.map((w) => (
+                                <td key={w.week_start} className={cn('px-1', w.es_semana_actual && 'bg-primary/5 rounded-md')}>
+                                  <HeatCell pctExact={occupancyPct(w.horas, w.capacidad ?? r.weekly_hours_capacity).exact} />
+                                </td>
+                              )) : (memberProjection.get(r.id)?.months ?? []).map((month) => (
+                                <td key={month.key} className="px-1">
+                                  <HeatCell pctExact={month.pctExact} />
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </Fragment>
+                      )
                     ))}
                   </tbody>
                 </table>
@@ -1222,9 +1342,9 @@ export function CapacidadOperativaTab() {
       </section>
 
       <section>
-        <SectionHeader tag="Equipos" title="Capacidad disponible por equipo" />
+        <SectionHeader tag="Cargos" title="Capacidad disponible por cargo" />
         <p className="text-xs text-muted-foreground -mt-3 mb-4">
-          Horas asignadas vs. disponibles por cargo, ordenado por mayor ocupación.
+          Horas asignadas vs. disponibles por cargo, dentro del período elegido.
         </p>
         {cargoChartData.length === 0 ? (
           <EmptyState message="No hay datos de equipos para los filtros seleccionados." />
@@ -1457,8 +1577,8 @@ export function CapacidadOperativaTab() {
                 <div>
                   <h4 className="text-xs font-semibold text-muted-foreground mb-2">Capacidad futura</h4>
                   <div className="space-y-2">
-                    {[{ label: 'Esta semana', pct: occupancyPct(selectedRow.current.carga_semana_actual, selectedRow.weekly_hours_capacity).exact }, ...selectedRow.weeks.flatMap((w, i) => (
-                      w.es_semana_actual ? [] : [{ label: forecastWeekLabel(w, i), pct: occupancyPct(w.horas, selectedRow.weekly_hours_capacity).exact }]
+                    {[{ label: 'Esta semana', pct: occupancyPct(selectedRow.current.carga_semana_actual, selectedRow.current.capacidad ?? selectedRow.weekly_hours_capacity).exact }, ...selectedRow.weeks.flatMap((w, i) => (
+                      w.es_semana_actual ? [] : [{ label: forecastWeekLabel(w, i), pct: occupancyPct(w.horas, w.capacidad ?? selectedRow.weekly_hours_capacity).exact }]
                     ))].map((w) => {
                       const band = occupancyBand(w.pct);
                       return (

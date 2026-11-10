@@ -15,12 +15,12 @@ import { Progress } from '@/components/ui/progress';
 import { Loader2, Calculator, CalendarDays, Users, Clock, BookOpen, Package, Info } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { chartColors } from '@/components/charts/chartTheme';
+import { addBusinessDays as addColombiaBusinessDays } from '../../server/src/utils/colombiaCalendar';
 
-// Work schedule constants (same as backend) — 38h/week, split evenly across the 5 work days
-const MON_THU_HOURS = 7.6;
-const FRIDAY_HOURS = 7.6;
-const WEEKLY_HOURS = MON_THU_HOURS * 4 + FRIDAY_HOURS; // 38
-const AVG_DAILY_HOURS = WEEKLY_HOURS / 5; // 7.6
+// Misma jornada que el servidor: lunes a viernes, 8:00 a 17:00, 8 h. Semana completa = 40 h.
+const DAILY_HOURS = 8;
+const WEEKLY_HOURS = DAILY_HOURS * 5;
+const AVG_DAILY_HOURS = DAILY_HOURS;
 
 const CARD_CLASS = 'rounded-2xl border border-border bg-card shadow-card';
 
@@ -66,14 +66,7 @@ function computeHoursPerUnit(tiempos: TiempoEstimado[]) {
 
 /** Add business days to a date (skip Sat/Sun) */
 function addBusinessDays(startDate: Date, days: number): Date {
-  const result = new Date(startDate);
-  let remaining = Math.ceil(days);
-  while (remaining > 0) {
-    result.setDate(result.getDate() + 1);
-    const dow = result.getDay();
-    if (dow !== 0 && dow !== 6) remaining--;
-  }
-  return result;
+  return addColombiaBusinessDays(startDate, days, true);
 }
 
 function formatDate(date: Date): string {
@@ -238,10 +231,10 @@ export default function ProjectCalculator() {
                 Jornada Laboral
               </p>
               <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-primary-deep">
-                <span>Lun-Jue:</span><span className="font-medium">{MON_THU_HOURS}h/día</span>
-                <span>Viernes:</span><span className="font-medium">{FRIDAY_HOURS}h/día</span>
-                <span>Semanal:</span><span className="font-semibold">{WEEKLY_HOURS}h</span>
-                <span>Promedio:</span><span className="font-medium">{Math.round(AVG_DAILY_HOURS * 100) / 100}h/día</span>
+                <span>Lunes a viernes:</span><span className="font-medium">8:00 a 17:00</span>
+                <span>Por día:</span><span className="font-medium">{DAILY_HOURS}h</span>
+                <span>Semana completa:</span><span className="font-semibold">{WEEKLY_HOURS}h</span>
+                <span>Festivos:</span><span className="font-medium">no cuentan</span>
               </div>
             </CardContent>
           </Card>

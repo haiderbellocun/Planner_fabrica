@@ -25,10 +25,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
-import type { ChartConfig } from '@/components/ui/chart';
 import {
-  BarChart,
-  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -39,7 +36,6 @@ import {
   Scatter,
   ZAxis,
   ReferenceLine,
-  Legend,
 } from 'recharts';
 import {
   useReportOverview,
@@ -61,11 +57,12 @@ import {
 } from '@/hooks/useReports';
 import { useProjects, type ProjectWithDetails } from '@/hooks/useProjects';
 import {
-  CHART_COLORS, SERIES_COLORS, STATUS_COLORS, BAR_RADIUS,
+  CHART_COLORS, STATUS_COLORS,
   formatDuration, formatHours,
   AXIS_STYLE, GRID_STYLE,
 } from '@/components/reports/ReportCharts';
-import { axisTick, gridColor, chartColors, chartSoft } from '@/components/charts/chartTheme';
+import { axisTick } from '@/components/charts/chartTheme';
+import { EFFORT_BAR_COLORS, ProductionChart, STACK_BAR_COLORS } from '@/components/charts/productionCharts';
 import { CustomTooltip } from '@/components/charts/CustomTooltip';
 import { PersonSparkline } from '@/components/reports/PersonSparkline';
 import PolarAreaChart from '@/components/reports/PolarAreaChart';
@@ -83,7 +80,7 @@ const CoberturaFabricaTab = lazy(() => import('@/components/reports/CoberturaFab
 const CARD_CLASS = 'rounded-2xl border border-border bg-card shadow-card transition-[box-shadow] duration-ui';
 
 // Ranking colors for top collaborators
-const RANKING_COLORS = [chartColors.yellow, CHART_COLORS.rust, chartColors.teal, CHART_COLORS.slate, chartSoft.teal];
+const RANKING_COLORS = [...EFFORT_BAR_COLORS];
 
 // ---------- Shared band-color helpers (puntualidad primaria, eficiencia de horas secundaria) ----------
 function punctualityBandColor(pct: number | null): string {
@@ -151,13 +148,13 @@ function ReportScopeFilterBar({
 }
 
 // Compact forward-looking capacity strip: one bar per upcoming week, risk-colored.
-function CapacityWeekStrip({ weeks, capacity }: { weeks: { week_start: string; horas: number }[]; capacity: number }) {
+function CapacityWeekStrip({ weeks, capacity }: { weeks: { week_start: string; horas: number; capacidad?: number }[]; capacity: number }) {
   if (!weeks || weeks.length === 0) return null;
   return (
     <div className="flex items-center gap-1">
       {weeks.map((w) => {
-        // Estado de cada semana con la escala única de ocupación, a partir del % real de esa semana.
-        const { exact } = occupancyPct(w.horas, capacity);
+        // Cada semana tiene sus propias horas hábiles: un festivo no se cuenta igual que una semana completa.
+        const { exact } = occupancyPct(w.horas, w.capacidad ?? capacity);
         const band = occupancyBand(exact);
         const heightPct = Math.max(8, Math.min(100, exact));
         const d = new Date(w.week_start + 'T12:00:00');
@@ -262,10 +259,6 @@ function TabResumen() {
     color: RANKING_COLORS[i] || CHART_COLORS.muted,
   }));
 
-  const teamBarConfig: ChartConfig = {
-    horas: { label: 'Horas entregadas', color: CHART_COLORS.teal },
-  };
-
   // Project progress for stacked bar — solo proyectos activos, priorizando los
   // que más tareas tienen (antes tomaba los primeros 8 alfabéticamente, lo que
   // sacaba proyectos viejos ya completados solo por el orden del nombre).
@@ -287,12 +280,12 @@ function TabResumen() {
       };
     });
 
-  const projectBarConfig: ChartConfig = {
-    completadas: { label: 'Completadas', color: CHART_COLORS.teal },
-    en_progreso: { label: 'En progreso', color: CHART_COLORS.rust },
-    en_revision: { label: 'En revisión', color: CHART_COLORS.yellow },
-    pendientes: { label: 'Pendientes', color: CHART_COLORS.muted },
-  };
+  const projectSeries = [
+    { key: 'completadas', label: 'Completadas', color: STACK_BAR_COLORS[0] },
+    { key: 'en_progreso', label: 'En progreso', color: STACK_BAR_COLORS[1] },
+    { key: 'en_revision', label: 'En revisión', color: STACK_BAR_COLORS[2] },
+    { key: 'pendientes', label: 'Pendientes', color: STACK_BAR_COLORS[3] },
+  ];
 
   // Packed bubbles data (simple flex layout of bubbles by category)
   const mappedCategories = (categories || []).map(c => {
@@ -422,25 +415,14 @@ function TabResumen() {
           </CardHeader>
           <CardContent>
             {projectBarData.length > 0 ? (
-              <ChartContainer config={projectBarConfig} className="h-[280px] w-full">
-                <BarChart data={projectBarData} layout="vertical" margin={{ left: 10, right: 10 }}>
-                  <CartesianGrid horizontal={false} {...GRID_STYLE} />
-                  <XAxis type="number" {...AXIS_STYLE} />
-                  <YAxis
-                    type="category"
-                    dataKey="name"
-                    {...AXIS_STYLE}
-                    width={110}
-                    tick={{ fill: axisTick.fill, fontSize: 12 }}
-                    tickFormatter={(value: string) => (value.length > 16 ? `${value.slice(0, 15)}…` : value)}
-                  />
-                  <ChartTooltip content={<CustomTooltip />} />
-                  <Bar dataKey="completadas" stackId="a" fill={CHART_COLORS.teal} radius={[0, 0, 0, 0]} />
-                  <Bar dataKey="en_progreso" stackId="a" fill={CHART_COLORS.rust} />
-                  <Bar dataKey="en_revision" stackId="a" fill={CHART_COLORS.yellow} />
-                  <Bar dataKey="pendientes" stackId="a" fill={CHART_COLORS.muted} radius={[0, BAR_RADIUS, BAR_RADIUS, 0]} />
-                </BarChart>
-              </ChartContainer>
+              <ProductionChart
+                data={projectBarData}
+                categoryKey="name"
+                series={projectSeries}
+                variant="stacked"
+                orientation="horizontal"
+                className="h-[360px] w-full"
+              />
             ) : (
               <EmptyState message="No hay proyectos con tareas" />
             )}
@@ -557,19 +539,14 @@ function TabResumen() {
             <CardDescription>Por horas entregadas (ponderado por complejidad, no por conteo de tareas)</CardDescription>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={teamBarConfig} className="h-[200px] w-full">
-              <BarChart data={top5} layout="vertical" margin={{ left: 10, right: 40 }}>
-                <CartesianGrid horizontal={false} {...GRID_STYLE} />
-                <XAxis type="number" {...AXIS_STYLE} />
-                <YAxis type="category" dataKey="name" {...AXIS_STYLE} width={110} tick={{ fill: axisTick.fill, fontSize: 12 }} />
-                <ChartTooltip content={<CustomTooltip />} />
-                <Bar dataKey="horas" radius={[0, BAR_RADIUS, BAR_RADIUS, 0]}>
-                  {top5.map((entry, index) => (
-                    <Cell key={index} fill={entry.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ChartContainer>
+            <ProductionChart
+              data={top5}
+              categoryKey="name"
+              series={[{ key: 'horas', label: 'Horas entregadas', color: EFFORT_BAR_COLORS[0] }]}
+              variant="effort"
+              valueFormatter={formatHours}
+              className="h-[320px] w-full"
+            />
             <div className="mt-2 space-y-1">
               {top5.map((p) => (
                 <div key={p.name} className="flex items-center justify-between text-xs text-muted-foreground px-1">
@@ -1111,11 +1088,6 @@ function TabEquipo() {
 
   const peopleById = new Map(people.map(p => [p.id, p]));
 
-  const workloadConfig: ChartConfig = {
-    completed_tasks: { label: 'Completadas', color: CHART_COLORS.teal },
-    pending_tasks: { label: 'Pendientes', color: CHART_COLORS.rust },
-  };
-
   const workloadData = workload.map(w => ({
     name: w.cargo,
     completed_tasks: w.completed_tasks,
@@ -1153,7 +1125,7 @@ function TabEquipo() {
 
   const throughputData = throughputWeeks.map(week => {
     const base: Record<string, number | string> = {
-      week: new Date(week + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }),
+      week: new Date(String(week).slice(0, 10) + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }),
     };
     topThroughputPeople.forEach(key => {
       const label = labelByKey.get(key) ?? key;
@@ -1171,11 +1143,6 @@ function TabEquipo() {
     ...topThroughputPeople.map(k => labelByKey.get(k) ?? k),
     ...(extraThroughputPeople.length > 0 ? ['Otros'] : []),
   ];
-  const throughputBarConfig: ChartConfig = throughputSeriesNames.reduce((acc, name, idx) => {
-    acc[name] = { label: name, color: RANKING_COLORS[idx % RANKING_COLORS.length] };
-    return acc;
-  }, {} as ChartConfig);
-
   // Format date for display
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return '-';
@@ -1192,6 +1159,7 @@ function TabEquipo() {
           {overall && (
             <>
               <HeroBanner
+                centered
                 eyebrow="Equipo · ocupación semanal"
                 story={
                   <>
@@ -1244,10 +1212,19 @@ function TabEquipo() {
               </div>
               {capacity.schedule && (
                 <>
-                  <span className="text-primary-deep">Lun-Jue: {capacity.schedule.mon_thu_hours}h</span>
-                  <span className="text-primary-deep">Vie: {capacity.schedule.friday_hours}h</span>
-                  <span className="text-primary-deep font-semibold">Semanal: {capacity.schedule.weekly_hours}h</span>
-                  <span className="text-primary-deep">Promedio diario: {capacity.schedule.avg_daily_hours}h</span>
+                  <span className="text-primary-deep">
+                    Lunes a viernes · {capacity.schedule.day_start ?? '08:00'} a {capacity.schedule.day_end ?? '17:00'}
+                  </span>
+                  <span className="text-primary-deep">{capacity.schedule.daily_hours ?? capacity.schedule.avg_daily_hours}h por día</span>
+                  <span className="text-primary-deep font-semibold">Semana completa: {capacity.schedule.weekly_hours}h</span>
+                  {capacity.schedule.this_week_hours != null && (
+                    <span className="text-primary-deep font-semibold">
+                      Esta semana: {capacity.schedule.this_week_hours}h
+                      {capacity.schedule.this_week_holidays?.length
+                        ? ` · festivo: ${capacity.schedule.this_week_holidays.map((h) => h.name).join(', ')}`
+                        : ''}
+                    </span>
+                  )}
                 </>
               )}
             </CardContent>
@@ -1461,16 +1438,17 @@ function TabEquipo() {
             <CardDescription>Tareas completadas vs pendientes por rol</CardDescription>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={workloadConfig} className="h-[220px] w-full">
-              <BarChart data={workloadData} layout="vertical" margin={{ left: 10, right: 10 }}>
-                <CartesianGrid horizontal={false} {...GRID_STYLE} />
-                <XAxis type="number" {...AXIS_STYLE} />
-                <YAxis type="category" dataKey="name" {...AXIS_STYLE} width={130} tick={{ fill: axisTick.fill, fontSize: 12 }} />
-                <ChartTooltip content={<CustomTooltip />} />
-                <Bar dataKey="completed_tasks" stackId="a" fill={CHART_COLORS.teal} radius={[0, 0, 0, 0]} />
-                <Bar dataKey="pending_tasks" stackId="a" fill={CHART_COLORS.rust} radius={[0, BAR_RADIUS, BAR_RADIUS, 0]} />
-              </BarChart>
-            </ChartContainer>
+            <ProductionChart
+              data={workloadData}
+              categoryKey="name"
+              series={[
+                { key: 'completed_tasks', label: 'Completadas', color: STACK_BAR_COLORS[0] },
+                { key: 'pending_tasks', label: 'Pendientes', color: STACK_BAR_COLORS[3] },
+              ]}
+              variant="stacked"
+              orientation="horizontal"
+              className="h-[320px] w-full"
+            />
           </CardContent>
         </Card>
       )}
@@ -1483,23 +1461,19 @@ function TabEquipo() {
             <CardDescription>Horas de trabajo completadas por semana, por colaborador</CardDescription>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={throughputBarConfig} className="h-[240px] w-full">
-              <BarChart data={throughputData} margin={{ left: 10, right: 10 }}>
-                <CartesianGrid {...GRID_STYLE} />
-                <XAxis dataKey="week" {...AXIS_STYLE} />
-                <YAxis {...AXIS_STYLE} tickFormatter={(v) => `${v}h`} />
-                <ChartTooltip content={<CustomTooltip />} />
-                {throughputSeriesNames.map((name, idx) => (
-                  <Bar
-                    key={name}
-                    dataKey={name}
-                    stackId="a"
-                    fill={RANKING_COLORS[idx % RANKING_COLORS.length]}
-                    radius={idx === throughputSeriesNames.length - 1 ? [BAR_RADIUS, BAR_RADIUS, 0, 0] : [0, 0, 0, 0]}
-                  />
-                ))}
-              </BarChart>
-            </ChartContainer>
+            <ProductionChart
+              data={throughputData}
+              categoryKey="week"
+              series={throughputSeriesNames.map((name, idx) => ({
+                key: name,
+                label: name,
+                color: STACK_BAR_COLORS[idx % STACK_BAR_COLORS.length],
+              }))}
+              variant="stacked"
+              orientation="vertical"
+              valueFormatter={formatHours}
+              className="h-[360px] w-full"
+            />
           </CardContent>
         </Card>
       )}
@@ -1683,16 +1657,12 @@ function TareasPorEstadoChart({ report }: { report: UserMiniReport }) {
     .map(b => ({
       name: b.status_name,
       count: b.count,
-      is_completed: b.is_completed,
+      color: b.is_completed ? STACK_BAR_COLORS[2] : STACK_BAR_COLORS[0],
     }));
 
   if (data.length === 0) {
     return <EmptyState message="No hay tareas asignadas a este colaborador" />;
   }
-
-  const config: ChartConfig = {
-    count: { label: 'Tareas', color: CHART_COLORS.rust },
-  };
 
   return (
     <Card className={CARD_CLASS}>
@@ -1701,33 +1671,13 @@ function TareasPorEstadoChart({ report }: { report: UserMiniReport }) {
         <CardDescription className="text-xs">Distribución por estado actual</CardDescription>
       </CardHeader>
       <CardContent>
-        <ChartContainer config={config} className="h-[200px] w-full">
-          <BarChart
-            data={data}
-            layout="vertical"
-            margin={{ left: 10, right: 10, top: 10, bottom: 10 }}
-          >
-            <CartesianGrid horizontal={false} {...GRID_STYLE} />
-            <XAxis type="number" {...AXIS_STYLE} />
-            <YAxis
-              type="category"
-              dataKey="name"
-              {...AXIS_STYLE}
-              width={90}
-              tick={{ fill: axisTick.fill, fontSize: 11 }}
-            />
-            <ChartTooltip content={<CustomTooltip />} />
-            <Bar dataKey="count" fill={CHART_COLORS.rust} radius={[0, BAR_RADIUS, BAR_RADIUS, 0]}>
-              {data.map((item, idx) => (
-                <Cell
-                  // eslint-disable-next-line react/no-array-index-key
-                  key={idx}
-                  fill={item.is_completed ? CHART_COLORS.teal : CHART_COLORS.rust}
-                />
-              ))}
-            </Bar>
-          </BarChart>
-        </ChartContainer>
+        <ProductionChart
+          data={data}
+          categoryKey="name"
+          series={[{ key: 'count', label: 'Tareas', color: STACK_BAR_COLORS[0] }]}
+          variant="effort"
+          className="h-[280px] w-full"
+        />
       </CardContent>
     </Card>
   );
@@ -1954,15 +1904,6 @@ function IndividualPerformanceTab() {
         : 0,
     }));
 
-  const chartConfigTasks: ChartConfig = {
-    unidades: { label: 'Unidades completadas', color: SERIES_COLORS[0] },
-  };
-
-  const chartConfigHoras: ChartConfig = {
-    estimadas: { label: 'H. Estimadas', color: SERIES_COLORS[1] },
-    efectivas: { label: 'H. Efectivas (aprox.)', color: SERIES_COLORS[2] },
-  };
-
   if (isLoading) {
     return <ReportTabSkeleton />;
   }
@@ -2024,15 +1965,16 @@ function IndividualPerformanceTab() {
             <CardDescription>Completadas en el período</CardDescription>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={chartConfigTasks} className="h-[240px] w-full">
-              <BarChart data={completedChartData} margin={{ top: 4, right: 8, left: -16, bottom: 4 }}>
-                <CartesianGrid {...GRID_STYLE} />
-                <XAxis dataKey="name" {...AXIS_STYLE} />
-                <YAxis {...AXIS_STYLE} />
-                <ChartTooltip content={<CustomTooltip />} />
-                <Bar dataKey="unidades" fill={SERIES_COLORS[0]} radius={[BAR_RADIUS, BAR_RADIUS, 0, 0]} />
-              </BarChart>
-            </ChartContainer>
+            <ProductionChart
+              data={completedChartData.map((row, index) => ({
+                ...row,
+                color: EFFORT_BAR_COLORS[index % EFFORT_BAR_COLORS.length],
+              }))}
+              categoryKey="name"
+              series={[{ key: 'unidades', label: 'Unidades completadas', color: EFFORT_BAR_COLORS[0] }]}
+              variant="effort"
+              className="h-[320px] w-full"
+            />
           </CardContent>
         </Card>
 
@@ -2042,16 +1984,18 @@ function IndividualPerformanceTab() {
             <CardDescription>Aproximado — solo tareas con un único responsable</CardDescription>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={chartConfigHoras} className="h-[240px] w-full">
-              <BarChart data={horasChartData} margin={{ top: 4, right: 8, left: -16, bottom: 4 }}>
-                <CartesianGrid {...GRID_STYLE} />
-                <XAxis dataKey="name" {...AXIS_STYLE} />
-                <YAxis {...AXIS_STYLE} tickFormatter={(v) => `${v}h`} />
-                <ChartTooltip content={<CustomTooltip />} />
-                <Bar dataKey="estimadas" fill={SERIES_COLORS[1]} radius={[BAR_RADIUS, BAR_RADIUS, 0, 0]} />
-                <Bar dataKey="efectivas" fill={SERIES_COLORS[2]} radius={[BAR_RADIUS, BAR_RADIUS, 0, 0]} />
-              </BarChart>
-            </ChartContainer>
+            <ProductionChart
+              data={horasChartData}
+              categoryKey="name"
+              series={[
+                { key: 'estimadas', label: 'H. estimadas', color: STACK_BAR_COLORS[0] },
+                { key: 'efectivas', label: 'H. efectivas', color: STACK_BAR_COLORS[1] },
+              ]}
+              variant="grouped"
+              orientation="vertical"
+              valueFormatter={formatHours}
+              className="h-[320px] w-full"
+            />
           </CardContent>
         </Card>
       </div>

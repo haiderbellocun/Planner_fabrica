@@ -35,6 +35,14 @@ const LOAD_COPY: Record<RiskLevel, string> = {
   unknown: 'Sin dato',
 };
 
+const MONTH_COPY: Record<RiskLevel, string> = {
+  available: 'Tiene espacio en el mes',
+  ok: 'Cabe en el mes',
+  warning: 'El mes queda justo',
+  over: 'Pasa el mes',
+  unknown: 'Sin dato',
+};
+
 function riskColorHex(color: string): string {
   switch (color) {
     case 'red':
@@ -113,7 +121,7 @@ function CapacityExplanation({
   weeks: number;
 }) {
   const levels = [
-    { icon: UserRound, title: 'Persona', description: 'Sus horas pendientes ÷ su capacidad semanal' },
+    { icon: UserRound, title: 'Persona', description: 'Sus tareas sin finalizar ÷ las horas hábiles del mes' },
     { icon: FolderKanban, title: 'Proyecto', description: 'Horas del proyecto ÷ capacidad de su equipo' },
     { icon: Factory, title: 'Fábrica', description: 'Todo lo pendiente ÷ capacidad de todo el personal' },
   ];
@@ -209,6 +217,9 @@ function LoadMeter({
   weekHours,
   level,
   note,
+  period = 'semana',
+  periodName,
+  detail,
 }: {
   pct: number | null;
   pendingHours: number;
@@ -216,17 +227,34 @@ function LoadMeter({
   /** `neutral` = carga acumulada de la fábrica: sin banda de estado, solo su equivalencia en semanas (`note`). */
   level: RiskLevel | 'neutral';
   note?: string;
+  period?: 'semana' | 'mes';
+  /** Nombre del período, por ejemplo «noviembre». */
+  periodName?: string;
+  detail?: string;
 }) {
   const known = pct != null && weekHours > 0;
   const fill = known ? Math.min(pct, 100) : 0;
   const overflow = known && pendingHours > weekHours ? pendingHours - weekHours : 0;
+  const gives = periodName
+    ? `${periodName} da ${formatLoad(weekHours)}`
+    : period === 'mes'
+      ? `el mes da ${formatLoad(weekHours)}`
+      : `la semana da ${formatLoad(weekHours)}`;
+  const copy = level === 'neutral'
+    ? note
+    : (period === 'mes' ? MONTH_COPY[level] : LOAD_COPY[level]);
+  const overflowCopy = overflow > 0
+    ? (period === 'mes'
+      ? ` · sobran ${formatLoad(overflow)} para otro mes`
+      : ` · sobran ${formatLoad(overflow)} para otra semana`)
+    : '';
   return (
     <div className="space-y-1.5 min-w-0">
       <div className="flex items-baseline justify-between gap-3 text-xs">
         <span className="text-muted-foreground">
           {known
-            ? `${formatLoad(pendingHours)} de trabajo · la semana da ${formatLoad(weekHours)}`
-            : 'Sin semana de referencia'}
+            ? `${formatLoad(pendingHours)} sin finalizar · ${gives}`
+            : 'Sin horas de referencia'}
         </span>
         <span className="font-semibold tabular-nums shrink-0">{known ? `${pct}%` : '—'}</span>
       </div>
@@ -237,9 +265,10 @@ function LoadMeter({
         />
       </div>
       <p className="text-2xs font-medium">
-        {known ? (level === 'neutral' ? note : LOAD_COPY[level]) : 'No hay horas de equipo para comparar'}
-        {overflow > 0 ? ` · sobran ${formatLoad(overflow)} para otra semana` : ''}
+        {known ? copy : 'No hay horas de equipo para comparar'}
+        {known ? overflowCopy : ''}
       </p>
+      {detail && <p className="text-2xs text-muted-foreground">{detail}</p>}
     </div>
   );
 }
@@ -372,9 +401,11 @@ export function CapacidadFabricaTab() {
       </div>
 
       <section id="cumplimiento-persona" className="scroll-mt-4">
-        <SectionHeader tag="1 · Micro" title="Cada persona y su semana" />
+        <SectionHeader tag="1 · Micro" title="Cada persona y el mes" />
         <p className="text-xs text-muted-foreground -mt-3 mb-4">
-          Horas que esa persona todavía debe entregar, contra las horas que puede trabajar esta semana. Un chip abre el proyecto.
+          Horas de tareas que todavía no están en Finalizado, contra {workload?.month?.label ?? 'el mes'}
+          {workload?.month ? ` (${formatLoad(workload.month.hours_full_time)}, ${workload.month.business_days} días hábiles)` : ''}.
+          El chip agrupa esas tareas por proyecto: no es el proyecto entero. Abajo, lo que sí vence esta semana.
         </p>
         {busyPeople.length === 0 && freePeople.length === 0 && (
           <EmptyState message="No hay personas que coincidan con la búsqueda." />
@@ -397,8 +428,15 @@ export function CapacidadFabricaTab() {
                   <LoadMeter
                     pct={p.utilization_pct}
                     pendingHours={p.horas_pendientes_total}
-                    weekHours={p.weekly_hours_capacity}
+                    weekHours={p.month_hours_capacity ?? p.weekly_hours_capacity}
                     level={p.risk_level}
+                    period="mes"
+                    periodName={workload?.month?.label}
+                    detail={
+                      (p.horas_esta_semana ?? 0) > 0
+                        ? `Esta semana, vencidas o con fecha: ${formatLoad(p.horas_esta_semana ?? 0)} de ${formatLoad(p.weekly_hours_capacity)}.`
+                        : 'Esta semana no tiene horas con fecha. Lo abierto vence después o no tiene fecha.'
+                    }
                   />
                   <div className="flex flex-wrap gap-1.5">
                     {p.projects.map(proj => (
@@ -421,7 +459,7 @@ export function CapacidadFabricaTab() {
         </div>
         {freePeople.length > 0 && (
           <p className="text-xs text-muted-foreground mt-3 leading-relaxed">
-            <span className="font-medium text-foreground">Con la semana libre: </span>
+            <span className="font-medium text-foreground">Sin tareas abiertas: </span>
             {freePeople.map(p => p.full_name).join(', ')}.
           </p>
         )}

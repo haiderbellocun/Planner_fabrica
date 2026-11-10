@@ -122,6 +122,8 @@ export interface CapacityMember {
   cargo: string | null;
   avatar_url: string | null;
   weekly_hours_capacity: number;
+  /** Horas hábiles de esta semana (festivos descontados). La configuración guarda la semana completa. */
+  hours_this_week?: number;
   pending_tasks: number;
   completed_tasks: number;
   tasks_sin_estimacion: number;
@@ -140,14 +142,23 @@ export interface CapacityMember {
   risk_color: 'sky' | 'emerald' | 'amber' | 'red';
 }
 
+export interface WorkSchedule {
+  mon_thu_hours: number;
+  friday_hours: number;
+  weekly_hours: number;
+  weekly_hours_default?: number;
+  avg_daily_hours: number;
+  day_start?: string;
+  day_end?: string;
+  daily_hours?: number;
+  this_week_start?: string;
+  this_week_business_days?: number;
+  this_week_hours?: number;
+  this_week_holidays?: { date: string; name: string }[];
+}
+
 export interface TeamCapacity {
-  schedule: {
-    mon_thu_hours: number;
-    friday_hours: number;
-    weekly_hours: number;
-    weekly_hours_default: number;
-    avg_daily_hours: number;
-  };
+  schedule: WorkSchedule;
   members: CapacityMember[];
 }
 
@@ -559,6 +570,8 @@ export interface CapacityForecastWeek {
   week_start: string;
   es_semana_actual: boolean;
   horas: number;
+  /** Horas hábiles de esa semana. Si falta, se usa la capacidad de la persona. */
+  capacidad?: number;
   utilizacion_pct: number;
   holgura_horas: number;
   risk_level: 'available' | 'ok' | 'warning' | 'over';
@@ -570,12 +583,14 @@ export interface CapacityForecastMember {
   id: string;
   full_name: string;
   cargo: string | null;
+  equipo_name?: string | null;
   avatar_url: string | null;
   weekly_hours_capacity: number;
   current: {
     horas_vencidas: number;
     horas_semana_actual: number;
     carga_semana_actual: number;
+    capacidad?: number;
     utilizacion_pct: number;
     holgura_horas: number;
     risk_level: 'available' | 'ok' | 'warning' | 'over';
@@ -597,7 +612,7 @@ export interface CapacityForecastMember {
 }
 
 export interface CapacityForecastResponse {
-  schedule: { mon_thu_hours: number; friday_hours: number; weekly_hours: number; avg_daily_hours: number };
+  schedule: WorkSchedule;
   members: CapacityForecastMember[];
   overall: {
     carga_semana_actual: number;
@@ -613,10 +628,12 @@ export interface CapacityForecastResponse {
   };
 }
 
-export function useReportCapacityForecast(filters: ReportScopeFilters & { weeks?: number } = {}) {
+export function useReportCapacityForecast(filters: ReportScopeFilters & { weeks?: number; active_only?: boolean; through?: string } = {}) {
   const qs = scopeToQuery(filters);
   const params = new URLSearchParams(qs);
   if (filters.weeks) params.set('weeks', String(filters.weeks));
+  if (filters.active_only) params.set('active_only', '1');
+  if (filters.through) params.set('through', filters.through);
   const finalQs = params.toString();
   return useQuery({
     queryKey: ['report-capacity-forecast', filters],
@@ -810,9 +827,15 @@ export interface PersonWorkload {
   full_name: string;
   cargo: string | null;
   avatar_url: string | null;
+  /** Horas hábiles de esta semana (festivos descontados). */
   weekly_hours_capacity: number;
+  /** Horas hábiles del mes en curso. El porcentaje de esta lista se mide contra esto. */
+  month_hours_capacity?: number;
+  /** Horas sin finalizar vencidas o con fecha en la semana calendario. */
+  horas_esta_semana?: number;
   projects: PersonWorkloadProject[];
   horas_pendientes_total: number;
+  /** Pendiente ÷ horas del mes. */
   utilization_pct: number;
   risk_level: RiskLevel;
   risk_label: string;
@@ -820,6 +843,7 @@ export interface PersonWorkload {
 }
 
 export interface PeopleWorkloadResponse {
+  month?: { label: string; year: number; business_days: number; hours_full_time: number };
   people: PersonWorkload[];
 }
 

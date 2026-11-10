@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 
 type Presencia = 'dentro' | 'proceso' | 'puerta' | 'fuera' | 'na';
 type Cobertura = 'completo' | 'proceso' | 'parcial' | 'puerta' | 'fuera';
-type FrenteId = 'gif' | 'analistas' | 'presentadoras';
+type FrenteId = 'gif' | 'analistas' | 'presentadoras' | 'correcciones';
 
 interface FrenteCelda {
   raw: string;
@@ -37,6 +37,12 @@ interface Informe {
   escuela: {
     fases: { nombre: string; raw: string; entregables: string; presencia: Presencia }[];
     etapas: { nombre: string; avance: number }[];
+    pausado: boolean;
+  };
+  practicas: {
+    fases: { nombre: string; raw: string; entregables: string; presencia: Presencia }[];
+    etapas: { nombre: string; avance: number }[];
+    pausado: boolean;
   };
   tendencias: {
     pausado: boolean;
@@ -73,20 +79,22 @@ const FRENTES: { id: FrenteId; label: string }[] = [
 ];
 
 const LINEAS = [
-  'Tania',
+  'Especializaciones',
   'Producto',
   'Registro calificado',
   'Diplomados internos',
   'Correcciones',
+  'Notebook',
   'Diplomado de salud',
 ] as const;
 
 const LINEA_CORTA: Record<string, string> = {
-  Tania: 'Tania',
+  Especializaciones: 'Especializaciones',
   Producto: 'Producto',
   'Registro calificado': 'Registro',
   'Diplomados internos': 'Diplomados',
   Correcciones: 'Correcciones',
+  Notebook: 'Notebook',
   'Diplomado de salud': 'Salud',
 };
 
@@ -111,8 +119,13 @@ function lecturaFrente(presencia: Presencia) {
   return PRESENCIA_STYLE.fuera;
 }
 
+function frentesDe(programa: Programa) {
+  if (!programa.frentes.correcciones) return FRENTES;
+  return [...FRENTES, { id: 'correcciones' as const, label: 'Correcciones' }];
+}
+
 function queFalta(programa: Programa): string {
-  const pendientes = FRENTES.flatMap((frente) => {
+  const pendientes = frentesDe(programa).flatMap((frente) => {
     const celda = programa.frentes[frente.id];
     if (!celda || celda.presencia === 'na' || celda.presencia === 'dentro') return [];
     return [`${frente.label}: ${celda.raw}`];
@@ -192,6 +205,7 @@ export function CoberturaFabricaTab() {
       <div className="grid gap-4 xl:grid-cols-2">
         <OpenDentalCard />
         <EscuelaCard />
+        <PracticasCard />
         <TendenciasCard />
         <BienestarCard />
       </div>
@@ -205,9 +219,9 @@ function FlujoCobertura({ programas }: { programas: Programa[] }) {
   const [hover, setHover] = useState<string | null>(null);
 
   const layout = useMemo(() => {
-    const width = 680;
-    const height = 480;
-    const x1 = 148;
+    const width = 720;
+    const height = 540;
+    const x1 = 176;
     const x2 = 420;
     const nodeW = 12;
     const top = 16;
@@ -679,7 +693,7 @@ function MapaProgramas({ programas }: { programas: Programa[] }) {
               </Badge>
             </div>
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
-              {FRENTES.map((frente) => {
+              {frentesDe(seleccionado).map((frente) => {
                 const celda = seleccionado.frentes[frente.id];
                 const estilo = celda ? lecturaFrente(celda.presencia) : null;
                 return (
@@ -780,7 +794,7 @@ function OpenDentalCard() {
       <CardContent className="p-5">
         <SectionHeader tag="Open Dental" title="Hasta dónde llegó cada módulo" />
         <p className="mb-4 text-sm text-muted-foreground">
-          La producción camina de izquierda a derecha. M1 y M2 están completos. Desde M3, edición y PDF se quedan afuera.
+          La producción camina de izquierda a derecha. El GIF quedó terminado de M1 a M7 y sigue en proceso de M8 a M10. La edición sigue pendiente desde M3. La revista solo está lista en M2.
         </p>
         <div className="overflow-x-auto">
           <table className="w-max min-w-full text-sm">
@@ -829,12 +843,26 @@ function OpenDentalCard() {
   );
 }
 
-function EscuelaCard() {
-  const { fases, etapas } = informe.escuela;
+function RecorridoCard({
+  tag,
+  title,
+  pausado,
+  fases,
+  etapas,
+}: {
+  tag: string;
+  title: string;
+  pausado?: boolean;
+  fases: { nombre: string; raw: string; entregables: string; presencia: Presencia }[];
+  etapas: { nombre: string; avance: number }[];
+}) {
   return (
     <Card className={CARD}>
       <CardContent className="p-5">
-        <SectionHeader tag="Escuela de influencers" title="El recorrido ya pasó el módulo 1" />
+        <div className="flex items-start justify-between gap-3">
+          <SectionHeader tag={tag} title={title} className="mb-2" />
+          {pausado ? <Badge className="border-0 bg-[#FFF1ED] text-[#C2412D]">En pausa</Badge> : null}
+        </div>
         <ol className="mt-1 space-y-0">
           {fases.map((fase, index) => {
             const estilo = PRESENCIA_STYLE[fase.presencia];
@@ -878,6 +906,33 @@ function EscuelaCard() {
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function EscuelaCard() {
+  const data = informe.escuela;
+  return (
+    <RecorridoCard
+      tag="Escuela de influencers"
+      title="El recorrido ya pasó el módulo 1"
+      pausado={data.pausado}
+      fases={data.fases}
+      etapas={data.etapas}
+    />
+  );
+}
+
+function PracticasCard() {
+  const data = informe.practicas;
+  if (!data?.fases?.length) return null;
+  return (
+    <RecorridoCard
+      tag="Prácticas"
+      title="La preproducción está lista y el rodaje quedó en pausa"
+      pausado={data.pausado}
+      fases={data.fases}
+      etapas={data.etapas}
+    />
   );
 }
 

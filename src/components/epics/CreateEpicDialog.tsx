@@ -39,6 +39,9 @@ export function CreateEpicDialog({ projectId, epic, open, onOpenChange }: Create
   const createEpic = useCreateEpic(projectId);
   const updateEpic = useUpdateEpic(projectId);
   const { data: equipos = [] } = useEquipos();
+  const equiposVisibles = equipos.filter(
+    (equipo) => equipo.name !== 'Equipo nuevo' || equipo.id === epic?.equipo_id
+  );
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -207,7 +210,7 @@ export function CreateEpicDialog({ projectId, epic, open, onOpenChange }: Create
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={NO_EQUIPO}>Sin equipo</SelectItem>
-                    {equipos.map((equipo) => (
+                    {equiposVisibles.map((equipo) => (
                       <SelectItem key={equipo.id} value={equipo.id}>
                         {equipo.name}
                       </SelectItem>

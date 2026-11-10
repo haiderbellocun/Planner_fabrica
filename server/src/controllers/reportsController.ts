@@ -10,7 +10,16 @@ import {
   WORK_SCHEDULE,
   buildScope,
   addBusinessDays,
+  businessDaysInWeek,
+  contractWeeklyHours,
+  currentMonthContext,
+  dailyHoursFromStored,
+  dailyHoursSql,
+  hoursInMonth,
+  hoursInWeek,
   riskBand,
+  scheduleSnapshot,
+  thisWeekMonday,
   assertEnum,
   validUuidOrNull,
   validDateOrNull,
@@ -241,15 +250,15 @@ export const getProjectsTimeline = async (req: AuthRequest, res: Response) => {
           aw.project_id,
           aw.profile_id,
           SUM(aw.horas_estimadas) FILTER (WHERE NOT aw.is_completed) as pending_horas,
-          COALESCE(prof.weekly_hours_capacity, ${WORK_SCHEDULE.WEEKLY_HOURS}) as weekly_hours_capacity
+          ${dailyHoursSql('prof.weekly_hours_capacity')} as daily_hours
         FROM assigned_work aw
         JOIN public.profiles prof ON prof.id = aw.profile_id
         JOIN public.users prof_u ON prof_u.id = prof.user_id AND prof_u.is_active = true
         WHERE aw.profile_id IS NOT NULL
-        GROUP BY aw.project_id, aw.profile_id, prof.weekly_hours_capacity
+        GROUP BY aw.project_id, aw.profile_id, ${dailyHoursSql('prof.weekly_hours_capacity')}
       ),
       project_max_days AS (
-        SELECT project_id, MAX(pending_horas / NULLIF(weekly_hours_capacity, 0) * 5) as max_work_days
+        SELECT project_id, MAX(pending_horas / NULLIF(daily_hours, 0)) as max_work_days
         FROM per_assignee
         WHERE pending_horas > 0
         GROUP BY project_id
@@ -570,7 +579,9 @@ export const getWorkflowTransitions = async (req: AuthRequest, res: Response) =>
 /**
  * GET /api/reports/team-capacity
  * Per-person capacity analysis: pending hours vs daily capacity, estimated work days
- * Schedule: 38h/week, split evenly across the 5 work days (see WORK_SCHEDULE in reportsMetrics.ts)
+ * Jornada: lunes a viernes, 8:00–17:00, 8 h. La utilización de esta semana usa los días
+ * hábiles que quedan después de festivos. weekly_hours_capacity es la semana completa
+ * (40 h si el perfil tiene el estándar anterior de 38 h) para no guardar el recorte del festivo.
  */
 export const getTeamCapacity = async (req: AuthRequest, res: Response) => {
   try {
@@ -606,16 +617,19 @@ export const getTeamCapacity = async (req: AuthRequest, res: Response) => {
       ORDER BY COALESCE(SUM(aw.horas_estimadas) FILTER (WHERE NOT aw.is_completed), 0) DESC
     `);
 
+    const weekMonday = thisWeekMonday();
     const members = result.rows.map(r => {
       const pendingHoras = parseFloat(r.pending_horas);
       const horasVencidas = parseFloat(r.horas_vencidas);
       const horasSemanaActual = parseFloat(r.horas_semana_actual);
       const cargaSemanaActual = horasVencidas + horasSemanaActual;
-      const memberWeekly =
+      const storedWeekly =
         r.weekly_hours_capacity != null && !Number.isNaN(Number(r.weekly_hours_capacity))
           ? parseFloat(String(r.weekly_hours_capacity))
-          : WORK_SCHEDULE.WEEKLY_HOURS;
-      const memberDaily = memberWeekly > 0 ? memberWeekly / 5 : WORK_SCHEDULE.AVG_DAILY_HOURS;
+          : null;
+      const memberWeekly = contractWeeklyHours(storedWeekly);
+      const weekHours = hoursInWeek(storedWeekly, weekMonday);
+      const memberDaily = dailyHoursFromStored(storedWeekly);
 
       // "Days to clear the backlog" legitimately uses the FULL unbounded backlog
       // (including no-due-date work) — it answers "how long until nothing is pending",
@@ -628,11 +642,10 @@ export const getTeamCapacity = async (req: AuthRequest, res: Response) => {
         estimatedCompletionDate = addBusinessDays(new Date(), estimatedWorkDays).toISOString().split('T')[0];
       }
 
-      // Real, time-bounded utilization: this week's committed load (overdue + due this
-      // week) vs. this week's capacity — NOT the entire backlog divided by one week,
-      // which is why the old numbers could read "300% ocupación".
-      const utilizationPct = memberWeekly > 0 ? Math.round((cargaSemanaActual / memberWeekly) * 100) : 0;
-      const holguraHoras = Math.round((memberWeekly - cargaSemanaActual) * 100) / 100;
+      // Carga de esta semana (vencida + con entrega esta semana) contra las horas
+      // hábiles de esta semana. Un festivo baja el denominador; no se usa el backlog.
+      const utilizationPct = weekHours > 0 ? Math.round((cargaSemanaActual / weekHours) * 100) : 0;
+      const holguraHoras = Math.round((weekHours - cargaSemanaActual) * 100) / 100;
       const band = riskBand(utilizationPct);
 
       return {
@@ -641,6 +654,7 @@ export const getTeamCapacity = async (req: AuthRequest, res: Response) => {
         cargo: r.cargo,
         avatar_url: r.avatar_url,
         weekly_hours_capacity: Math.round(memberWeekly * 100) / 100,
+        hours_this_week: weekHours,
         pending_tasks: parseInt(r.pending_tasks),
         completed_tasks: parseInt(r.completed_tasks),
         tasks_sin_estimacion: parseInt(r.tasks_sin_estimacion),
@@ -661,13 +675,7 @@ export const getTeamCapacity = async (req: AuthRequest, res: Response) => {
     });
 
     res.json({
-      schedule: {
-        mon_thu_hours: WORK_SCHEDULE.MON_THU_HOURS,
-        friday_hours: WORK_SCHEDULE.FRIDAY_HOURS,
-        weekly_hours: WORK_SCHEDULE.WEEKLY_HOURS,
-        weekly_hours_default: WORK_SCHEDULE.WEEKLY_HOURS,
-        avg_daily_hours: Math.round(WORK_SCHEDULE.AVG_DAILY_HOURS * 100) / 100,
-      },
+      schedule: scheduleSnapshot(),
       members,
     });
   } catch (error) {
@@ -812,15 +820,14 @@ export const getUserMiniReport = async (req: AuthRequest, res: Response) => {
     const horasVencidas = Number(summary.horas_vencidas) || 0;
     const horasSemanaActual = Number(summary.horas_semana_actual) || 0;
     const cargaSemanaActual = horasVencidas + horasSemanaActual;
-    const weeklyCapacity = Number(profile.weekly_hours_capacity) || WORK_SCHEDULE.WEEKLY_HOURS;
+    const storedWeekly = Number(profile.weekly_hours_capacity);
+    const weekHours = hoursInWeek(Number.isNaN(storedWeekly) ? null : storedWeekly, thisWeekMonday());
 
-    // Real, time-bounded utilization (overdue + due this week vs. this week's capacity) —
-    // not the entire unbounded backlog divided by one week (that's what "pending_horas"
-    // is for, kept below only to drive the backlog-drain estimate the drawer already shows).
-    const utilizationPct = weeklyCapacity > 0
-      ? Math.round((cargaSemanaActual / weeklyCapacity) * 100)
+    // Carga de esta semana contra las horas hábiles de esta semana (festivos descontados).
+    const utilizationPct = weekHours > 0
+      ? Math.round((cargaSemanaActual / weekHours) * 100)
       : 0;
-    const holguraHoras = Math.round((weeklyCapacity - cargaSemanaActual) * 100) / 100;
+    const holguraHoras = Math.round((weekHours - cargaSemanaActual) * 100) / 100;
 
     // Health badge rules
     const overdue = Number(summary.overdue_tasks) || 0;
@@ -829,7 +836,7 @@ export const getUserMiniReport = async (req: AuthRequest, res: Response) => {
     let healthStatus: 'ok' | 'attention' | 'risk' | 'no_load' = 'ok';
     const reasons: string[] = [];
 
-    if (totalTasks === 0 || (pendingHoras === 0 && weeklyCapacity > 0)) {
+    if (totalTasks === 0 || (pendingHoras === 0 && weekHours > 0)) {
       healthStatus = 'no_load';
     } else if (
       utilizationPct > 100
@@ -906,7 +913,7 @@ export const getUserMiniReport = async (req: AuthRequest, res: Response) => {
         horas_vencidas: horasVencidas,
         horas_semana_actual: horasSemanaActual,
         carga_semana_actual: cargaSemanaActual,
-        weekly_hours_capacity: weeklyCapacity,
+        weekly_hours_capacity: weekHours,
         utilization_pct: utilizationPct,
         holgura_horas: holguraHoras,
       },
@@ -1785,6 +1792,8 @@ export const getCapacityForecast = async (req: AuthRequest, res: Response) => {
     const weeks = Number.isFinite(weeksParam) ? Math.min(12, Math.max(1, weeksParam)) : 4;
     const projectId = validUuidOrNull(req.query.project_id);
     const cargo = typeof req.query.cargo === 'string' && req.query.cargo ? req.query.cargo : null;
+    const activeOnly = req.query.active_only === '1' || req.query.active_only === 'true';
+    const through = validDateOrNull(req.query.through);
 
     // "Today" must be the report timezone's wall-clock date, not the DB session's
     // (commonly UTC) — otherwise date_trunc('week', ...) can roll over to the wrong
@@ -1795,8 +1804,16 @@ export const getCapacityForecast = async (req: AuthRequest, res: Response) => {
     const result = await query(`
       WITH ${ASSIGNED_WORK_CTE},
       scoped_work AS (
-        SELECT * FROM assigned_work
-        WHERE ($1::uuid IS NULL OR project_id = $1::uuid) AND profile_id IS NOT NULL
+        SELECT aw.* FROM assigned_work aw
+        WHERE ($1::uuid IS NULL OR aw.project_id = $1::uuid)
+          AND aw.profile_id IS NOT NULL
+          AND (
+            $4::boolean IS NOT TRUE
+            OR EXISTS (
+              SELECT 1 FROM public.projects pr
+              WHERE pr.id = aw.project_id AND pr.status = 'active'
+            )
+          )
       ),
       -- Global stand-in for tasks with no hour estimate: the average of every
       -- task IN THIS SAME SCOPE that already has one. Used only to compute an
@@ -1851,13 +1868,9 @@ export const getCapacityForecast = async (req: AuthRequest, res: Response) => {
         WHERE p.cargo IS NOT NULL AND ($3::text IS NULL OR p.cargo = $3)
       ),
       -- Spread each task's hours evenly across every week from now until its due
-      -- date -- not dumped entirely into the due week. A task due in 3 weeks needs
-      -- work starting now, not all at once right before the deadline (that's what
-      -- made the heatmap look like 0% / 0% / 395%: due-date clustering, not real
-      -- workload). Overdue tasks can't spread into the past, so they land fully in
-      -- week 0, same urgency as before. Tasks due beyond the requested horizon are
-      -- clamped to the last visible week so they still contribute a (smaller) share
-      -- to every visible week instead of vanishing from the forecast entirely.
+      -- date -- not dumped entirely into the due week. Overdue tasks land fully in
+      -- week 0. If $5 (through) is set, a task due on or after that date stays out
+      -- of this window instead of being clamped into the last visible week.
       task_spread AS (
         SELECT
           sw.profile_id,
@@ -1868,6 +1881,7 @@ export const getCapacityForecast = async (req: AuthRequest, res: Response) => {
           ) AS last_week_offset
         FROM scoped_work sw
         WHERE NOT sw.is_completed AND sw.due_date IS NOT NULL AND sw.profile_id IS NOT NULL
+          AND ($5::date IS NULL OR sw.due_date < $5::date)
       ),
       forward AS (
         SELECT
@@ -1884,6 +1898,7 @@ export const getCapacityForecast = async (req: AuthRequest, res: Response) => {
       )
       SELECT
         p.id, p.full_name, p.cargo, p.avatar_url,
+        (SELECT e.name FROM public.equipo_members em JOIN public.equipos e ON e.id = em.equipo_id WHERE em.profile_id = p.id ORDER BY e.slot LIMIT 1) AS equipo_name,
         COALESCE(p.weekly_hours_capacity, ${WORK_SCHEDULE.WEEKLY_HOURS}) as weekly_hours_capacity,
         COALESCE(cw.horas_vencidas, 0) as horas_vencidas,
         COALESCE(cw.horas_semana_actual, 0) as horas_semana_actual,
@@ -1903,27 +1918,38 @@ export const getCapacityForecast = async (req: AuthRequest, res: Response) => {
       JOIN public.profiles p ON p.id = rp.profile_id
       LEFT JOIN current_week cw ON cw.profile_id = p.id
       ORDER BY (COALESCE(cw.horas_vencidas, 0) + COALESCE(cw.horas_semana_actual, 0)) DESC
-    `, [projectId, weeks, cargo]);
+    `, [projectId, weeks, cargo, activeOnly, through]);
 
     const avgEstimateResult = await query(`
       WITH ${ASSIGNED_WORK_CTE},
       scoped_work AS (
-        SELECT * FROM assigned_work
-        WHERE ($1::uuid IS NULL OR project_id = $1::uuid) AND profile_id IS NOT NULL
+        SELECT aw.* FROM assigned_work aw
+        WHERE ($1::uuid IS NULL OR aw.project_id = $1::uuid)
+          AND aw.profile_id IS NOT NULL
+          AND (
+            $2::boolean IS NOT TRUE
+            OR EXISTS (
+              SELECT 1 FROM public.projects pr
+              WHERE pr.id = aw.project_id AND pr.status = 'active'
+            )
+          )
       )
       SELECT COALESCE(AVG(horas_estimadas), 0) AS avg_horas
       FROM scoped_work
       WHERE horas_estimadas IS NOT NULL
-    `, [projectId]);
+    `, [projectId, activeOnly]);
     const avgHorasAsumidas = Math.round(parseFloat(avgEstimateResult.rows[0]?.avg_horas ?? 0) * 100) / 100;
 
+    const weekMonday = thisWeekMonday();
     const members = result.rows.map(r => {
-      const weeklyCapacity = parseFloat(r.weekly_hours_capacity);
+      const storedWeekly = parseFloat(r.weekly_hours_capacity);
+      const stored = Number.isNaN(storedWeekly) ? null : storedWeekly;
+      const weekHours = hoursInWeek(stored, weekMonday);
       const horasVencidas = parseFloat(r.horas_vencidas);
       const horasSemanaActual = parseFloat(r.horas_semana_actual);
       const horasBacklogTotal = parseFloat(r.horas_backlog_total);
       const cargaSemanaActual = horasVencidas + horasSemanaActual;
-      const memberDaily = weeklyCapacity > 0 ? weeklyCapacity / 5 : WORK_SCHEDULE.AVG_DAILY_HOURS;
+      const memberDaily = dailyHoursFromStored(stored);
 
       const estimatedWorkDays = horasBacklogTotal > 0 && memberDaily > 0
         ? Math.round((horasBacklogTotal / memberDaily) * 10) / 10
@@ -1932,22 +1958,25 @@ export const getCapacityForecast = async (req: AuthRequest, res: Response) => {
         ? addBusinessDays(new Date(), estimatedWorkDays).toISOString().split('T')[0]
         : null;
 
-      const currentUtilizationPct = weeklyCapacity > 0 ? Math.round((cargaSemanaActual / weeklyCapacity) * 100) : 0;
+      const currentUtilizationPct = weekHours > 0 ? Math.round((cargaSemanaActual / weekHours) * 100) : 0;
       const currentBand = riskBand(currentUtilizationPct);
 
       const cargaSemanaActualAprox = parseFloat(r.carga_semana_actual_aprox);
-      const aproxUtilizationPct = weeklyCapacity > 0 ? Math.round((cargaSemanaActualAprox / weeklyCapacity) * 100) : 0;
+      const aproxUtilizationPct = weekHours > 0 ? Math.round((cargaSemanaActualAprox / weekHours) * 100) : 0;
 
       const weeksData = (r.weeks as Array<{ week_start: string; horas: string | number; es_semana_actual: boolean }>).map((w) => {
         const horas = typeof w.horas === 'string' ? parseFloat(w.horas) : w.horas;
-        const utilizationPct = weeklyCapacity > 0 ? Math.round((horas / weeklyCapacity) * 100) : 0;
+        const start = String(w.week_start).slice(0, 10);
+        const cap = hoursInWeek(stored, start);
+        const utilizationPct = cap > 0 ? Math.round((horas / cap) * 100) : 0;
         const band = riskBand(utilizationPct, true);
         return {
-          week_start: w.week_start,
+          week_start: start,
           es_semana_actual: w.es_semana_actual,
           horas: Math.round(horas * 100) / 100,
+          capacidad: cap,
           utilizacion_pct: utilizationPct,
-          holgura_horas: Math.round((weeklyCapacity - horas) * 100) / 100,
+          holgura_horas: Math.round((cap - horas) * 100) / 100,
           risk_level: band.level,
           risk_label: band.label,
           risk_color: band.color,
@@ -1958,21 +1987,23 @@ export const getCapacityForecast = async (req: AuthRequest, res: Response) => {
         id: r.id,
         full_name: r.full_name,
         cargo: r.cargo,
+        equipo_name: r.equipo_name ?? null,
         avatar_url: r.avatar_url,
-        weekly_hours_capacity: Math.round(weeklyCapacity * 100) / 100,
+        weekly_hours_capacity: weekHours,
         current: {
           horas_vencidas: Math.round(horasVencidas * 100) / 100,
           horas_semana_actual: Math.round(horasSemanaActual * 100) / 100,
           carga_semana_actual: Math.round(cargaSemanaActual * 100) / 100,
+          capacidad: weekHours,
           utilizacion_pct: currentUtilizationPct,
-          holgura_horas: Math.round((weeklyCapacity - cargaSemanaActual) * 100) / 100,
+          holgura_horas: Math.round((weekHours - cargaSemanaActual) * 100) / 100,
           risk_level: currentBand.level,
           risk_label: currentBand.label,
           risk_color: currentBand.color,
           unidades_semana_actual_sin_estimacion: parseInt(r.unidades_semana_actual_sin_estimacion),
           carga_semana_actual_aprox: Math.round(cargaSemanaActualAprox * 100) / 100,
           utilizacion_aprox_pct: aproxUtilizationPct,
-          holgura_aprox_horas: Math.round((weeklyCapacity - cargaSemanaActualAprox) * 100) / 100,
+          holgura_aprox_horas: Math.round((weekHours - cargaSemanaActualAprox) * 100) / 100,
         },
         weeks: weeksData,
         backlog: {
@@ -1993,12 +2024,7 @@ export const getCapacityForecast = async (req: AuthRequest, res: Response) => {
     for (const m of members) riskCounts[m.current.risk_level]++;
 
     res.json({
-      schedule: {
-        mon_thu_hours: WORK_SCHEDULE.MON_THU_HOURS,
-        friday_hours: WORK_SCHEDULE.FRIDAY_HOURS,
-        weekly_hours: WORK_SCHEDULE.WEEKLY_HOURS,
-        avg_daily_hours: Math.round(WORK_SCHEDULE.AVG_DAILY_HOURS * 100) / 100,
-      },
+      schedule: scheduleSnapshot(),
       members,
       overall: {
         carga_semana_actual: Math.round(overallCarga * 100) / 100,
@@ -2308,7 +2334,7 @@ export const getProjectUtilization = async (req: AuthRequest, res: Response) => 
       project_capacity AS (
         SELECT
           pp.project_id,
-          SUM(COALESCE(pr.weekly_hours_capacity, ${WORK_SCHEDULE.WEEKLY_HOURS})) AS capacidad_semanal,
+          SUM(${dailyHoursSql('pr.weekly_hours_capacity')}) AS horas_dia,
           COUNT(*) AS n_personas
         FROM project_people pp
         JOIN public.profiles pr ON pr.id = pp.profile_id
@@ -2319,7 +2345,7 @@ export const getProjectUtilization = async (req: AuthRequest, res: Response) => 
         COALESCE(ph.horas_pendientes, 0) AS horas_pendientes,
         COALESCE(ph.horas_totales, 0) AS horas_totales,
         COALESCE(ph.tareas_pendientes, 0) AS tareas_pendientes,
-        COALESCE(pc.capacidad_semanal, 0) AS capacidad_semanal,
+        COALESCE(pc.horas_dia, 0) AS horas_dia,
         COALESCE(pc.n_personas, 0) AS n_personas
       FROM public.projects p
       JOIN project_hours ph ON ph.project_id = p.id
@@ -2330,7 +2356,7 @@ export const getProjectUtilization = async (req: AuthRequest, res: Response) => 
     const projects = projectsRes.rows.map(r => {
       const horasPendientes = Math.round(parseFloat(r.horas_pendientes) * 10) / 10;
       const horasTotales = Math.round(parseFloat(r.horas_totales) * 10) / 10;
-      const capacidadSemanal = Math.round(parseFloat(r.capacidad_semanal) * 10) / 10;
+      const capacidadSemanal = Math.round(parseFloat(r.horas_dia) * businessDaysInWeek(thisWeekMonday()) * 10) / 10;
       const utilizationPct = capacidadSemanal > 0 ? Math.round((horasPendientes / capacidadSemanal) * 1000) / 10 : null;
       const band = utilizationPct != null ? riskBand(utilizationPct, true) : null;
 
@@ -2357,7 +2383,7 @@ export const getProjectUtilization = async (req: AuthRequest, res: Response) => 
     const summaryRes = await query(`
       WITH ${ASSIGNED_WORK_CTE},
       factory_population AS (
-        SELECT p.id, COALESCE(p.weekly_hours_capacity, ${WORK_SCHEDULE.WEEKLY_HOURS}) AS weekly_hours_capacity
+        SELECT p.id, ${dailyHoursSql('p.weekly_hours_capacity')} AS horas_dia
         FROM public.profiles p
         JOIN public.users u ON u.id = p.user_id AND u.is_active = true
         WHERE p.cargo IS NOT NULL
@@ -2365,18 +2391,19 @@ export const getProjectUtilization = async (req: AuthRequest, res: Response) => 
       SELECT
         (SELECT COALESCE(SUM(horas_estimadas), 0) FROM assigned_work WHERE NOT is_completed) AS horas_pendientes_fabrica,
         (SELECT COUNT(DISTINCT profile_id) FROM assigned_work WHERE NOT is_completed AND profile_id IS NOT NULL) AS personas_con_pendientes,
-        (SELECT COALESCE(SUM(fp.weekly_hours_capacity), 0)
+        (SELECT COALESCE(SUM(fp.horas_dia), 0)
            FROM factory_population fp
            WHERE fp.id IN (SELECT DISTINCT profile_id FROM assigned_work WHERE NOT is_completed AND profile_id IS NOT NULL)
-        ) AS capacidad_semanal_ocupada,
-        (SELECT COALESCE(SUM(weekly_hours_capacity), 0) FROM factory_population) AS capacidad_semanal_fabrica,
+        ) AS horas_dia_ocupada,
+        (SELECT COALESCE(SUM(horas_dia), 0) FROM factory_population) AS horas_dia_fabrica,
         (SELECT COUNT(*) FROM factory_population) AS n_personas_fabrica
     `);
 
     const s = summaryRes.rows[0];
+    const diasSemana = businessDaysInWeek(thisWeekMonday());
     const horasPendientesFabrica = Math.round(parseFloat(s.horas_pendientes_fabrica) * 10) / 10;
-    const capacidadFabrica = Math.round(parseFloat(s.capacidad_semanal_fabrica) * 10) / 10;
-    const capacidadOcupada = Math.round(parseFloat(s.capacidad_semanal_ocupada) * 10) / 10;
+    const capacidadFabrica = Math.round(parseFloat(s.horas_dia_fabrica) * diasSemana * 10) / 10;
+    const capacidadOcupada = Math.round(parseFloat(s.horas_dia_ocupada) * diasSemana * 10) / 10;
 
     res.json({
       projects,
@@ -2454,7 +2481,8 @@ export const getProjectUtilizationDetail = async (req: AuthRequest, res: Respons
     ]);
 
     const team = teamRes.rows.map(r => {
-      const weekly = Math.round(parseFloat(r.weekly_hours_capacity) * 10) / 10;
+      const stored = parseFloat(r.weekly_hours_capacity);
+      const weekly = hoursInWeek(Number.isNaN(stored) ? null : stored, thisWeekMonday());
       const pendientes = Math.round(parseFloat(r.horas_pendientes) * 10) / 10;
       const utilizationPct = weekly > 0 ? Math.round((pendientes / weekly) * 1000) / 10 : null;
       const band = utilizationPct != null ? riskBand(utilizationPct, true) : null;
@@ -2536,7 +2564,7 @@ export const getProductionCapacity = async (req: AuthRequest, res: Response) => 
   try {
     const result = await query(`
       SELECT TRIM(p.cargo) AS cargo, COUNT(*) AS n_personas,
-        COALESCE(SUM(COALESCE(p.weekly_hours_capacity, ${WORK_SCHEDULE.WEEKLY_HOURS})), 0) AS capacidad_semanal
+        COALESCE(SUM(${dailyHoursSql('p.weekly_hours_capacity')}), 0) AS horas_dia
       FROM public.profiles p
       JOIN public.users u ON u.id = p.user_id AND u.is_active = true
       WHERE p.cargo IS NOT NULL
@@ -2545,18 +2573,19 @@ export const getProductionCapacity = async (req: AuthRequest, res: Response) => 
       UNION ALL
 
       SELECT 'Sin cargo definido' AS cargo, COUNT(*) AS n_personas,
-        COALESCE(SUM(COALESCE(p.weekly_hours_capacity, ${WORK_SCHEDULE.WEEKLY_HOURS})), 0) AS capacidad_semanal
+        COALESCE(SUM(${dailyHoursSql('p.weekly_hours_capacity')}), 0) AS horas_dia
       FROM public.profiles p
       JOIN public.users u ON u.id = p.user_id AND u.is_active = true
       WHERE p.cargo IS NULL
 
-      ORDER BY capacidad_semanal DESC
+      ORDER BY horas_dia DESC
     `);
 
+    const diasSemana = businessDaysInWeek(thisWeekMonday());
     const rows = result.rows.map(r => ({
       cargo: r.cargo,
       n_personas: parseInt(r.n_personas),
-      capacidad_semanal: Math.round(parseFloat(r.capacidad_semanal) * 10) / 10,
+      capacidad_semanal: Math.round(parseFloat(r.horas_dia) * diasSemana * 10) / 10,
       is_direct: DIRECT_PRODUCTION_CARGOS.has(r.cargo),
     }));
 
@@ -2605,6 +2634,7 @@ export const getProductionCapacity = async (req: AuthRequest, res: Response) => 
  */
 export const getPeopleWorkload = async (req: AuthRequest, res: Response) => {
   try {
+    const month = currentMonthContext();
     const result = await query(`
       WITH ${ASSIGNED_WORK_CTE}
       SELECT
@@ -2612,7 +2642,16 @@ export const getPeopleWorkload = async (req: AuthRequest, res: Response) => {
         COALESCE(pr.weekly_hours_capacity, ${WORK_SCHEDULE.WEEKLY_HOURS}) AS weekly_hours_capacity,
         aw.project_id, p.name AS project_name, p.key AS project_key,
         COUNT(DISTINCT aw.task_id) FILTER (WHERE NOT aw.is_completed) AS tareas_pendientes,
-        COALESCE(SUM(aw.horas_estimadas) FILTER (WHERE NOT aw.is_completed), 0) AS horas_pendientes
+        COALESCE(SUM(aw.horas_estimadas) FILTER (WHERE NOT aw.is_completed), 0) AS horas_pendientes,
+        COALESCE(SUM(aw.horas_estimadas) FILTER (
+          WHERE NOT aw.is_completed AND (
+            aw.due_date < date_trunc('week', CURRENT_DATE)
+            OR (
+              aw.due_date >= date_trunc('week', CURRENT_DATE)
+              AND aw.due_date < date_trunc('week', CURRENT_DATE) + INTERVAL '7 days'
+            )
+          )
+        ), 0) AS horas_esta_semana
       FROM public.profiles pr
       JOIN public.users u ON u.id = pr.user_id AND u.is_active = true
       LEFT JOIN assigned_work aw ON aw.profile_id = pr.id AND NOT aw.is_completed
@@ -2625,22 +2664,29 @@ export const getPeopleWorkload = async (req: AuthRequest, res: Response) => {
     const byPerson = new Map<string, {
       id: string; full_name: string; cargo: string | null; avatar_url: string | null;
       weekly_hours_capacity: number;
+      month_hours_capacity: number;
+      horas_esta_semana: number;
       projects: { project_id: string; project_name: string; project_key: string; tareas_pendientes: number; horas_pendientes: number }[];
     }>();
 
     for (const r of result.rows) {
+      const stored = Number.isNaN(parseFloat(r.weekly_hours_capacity)) ? null : parseFloat(r.weekly_hours_capacity);
       if (!byPerson.has(r.id)) {
         byPerson.set(r.id, {
           id: r.id,
           full_name: r.full_name,
           cargo: r.cargo,
           avatar_url: r.avatar_url,
-          weekly_hours_capacity: Math.round(parseFloat(r.weekly_hours_capacity) * 10) / 10,
+          weekly_hours_capacity: hoursInWeek(stored, thisWeekMonday()),
+          month_hours_capacity: hoursInMonth(stored, month.year, month.month),
+          horas_esta_semana: 0,
           projects: [],
         });
       }
+      const person = byPerson.get(r.id)!;
       if (r.project_id) {
-        byPerson.get(r.id)!.projects.push({
+        person.horas_esta_semana += parseFloat(r.horas_esta_semana) || 0;
+        person.projects.push({
           project_id: r.project_id,
           project_name: r.project_name,
           project_key: r.project_key,
@@ -2654,14 +2700,18 @@ export const getPeopleWorkload = async (req: AuthRequest, res: Response) => {
       .map(p => {
         const projects = [...p.projects].sort((a, b) => b.horas_pendientes - a.horas_pendientes);
         const horasPendientesTotal = Math.round(projects.reduce((sum, pr) => sum + pr.horas_pendientes, 0) * 10) / 10;
-        const utilizationPct = p.weekly_hours_capacity > 0
-          ? Math.round((horasPendientesTotal / p.weekly_hours_capacity) * 1000) / 10
+        const horasEstaSemana = Math.round(p.horas_esta_semana * 10) / 10;
+        // El porcentaje de esta lista es contra el mes. Una semana de 32 h
+        // mete aquí todo lo que no está en Finalizado y lo pinta al 700 %.
+        const utilizationPct = p.month_hours_capacity > 0
+          ? Math.round((horasPendientesTotal / p.month_hours_capacity) * 1000) / 10
           : 0;
         const band = riskBand(utilizationPct, true);
 
         return {
           ...p,
           projects,
+          horas_esta_semana: horasEstaSemana,
           horas_pendientes_total: horasPendientesTotal,
           utilization_pct: utilizationPct,
           risk_level: band.level,
@@ -2671,7 +2721,15 @@ export const getPeopleWorkload = async (req: AuthRequest, res: Response) => {
       })
       .sort((a, b) => b.horas_pendientes_total - a.horas_pendientes_total);
 
-    res.json({ people });
+    res.json({
+      month: {
+        label: month.label,
+        year: month.year,
+        business_days: month.business_days,
+        hours_full_time: month.hours_full_time,
+      },
+      people,
+    });
   } catch (error) {
     console.error('People workload error:', error);
     res.status(500).json({ error: 'Internal server error' });

@@ -65,6 +65,8 @@ export default function AuthPage() {
         setError('Credenciales inválidas. Verifica tu email y contraseña.');
       } else if (error.message.includes('Email not confirmed')) {
         setError('Por favor confirma tu email antes de iniciar sesión.');
+      } else if (/failed to fetch|networkerror|load failed|err_connection_refused/i.test(error.message)) {
+        setError('No se pudo conectar con el servidor. Comprueba que la API esté en ejecución.');
       } else {
         setError(error.message);
       }

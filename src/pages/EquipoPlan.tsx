@@ -22,9 +22,12 @@ function getInitials(name: string | null): string {
 
 export default function EquipoPlanPage() {
   const { equipoId } = useParams<{ equipoId: string }>();
+  const isAnalistas = equipoId === 'analistas';
   const { isProjectLeader } = useAuth();
   const { data: equipos = [] } = useEquipos();
   const equipo = equipos.find((e) => e.id === equipoId);
+  const planTitle = isAnalistas ? 'Analistas' : (equipo?.name ?? 'Equipo');
+  const planColor = isAnalistas ? '#0D9488' : equipo?.color;
 
   const [anchorDate, setAnchorDate] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
   const weekStart = format(anchorDate, 'yyyy-MM-dd');
@@ -47,10 +50,14 @@ export default function EquipoPlanPage() {
 
       <div className="page-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: equipo?.color }} />
+          <div className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: planColor }} />
           <div>
-            <h1 className="page-title">Plan semanal — {equipo?.name ?? 'Equipo'}</h1>
-            <p className="page-description">Tareas planificadas por colaborador, enlazadas a Planner</p>
+            <h1 className="page-title">Plan semanal — {planTitle}</h1>
+            <p className="page-description">
+              {isAnalistas
+                ? 'Las mismas tarjetas del plan semanal, con todos los analistas. Cada persona sigue en su equipo.'
+                : 'Tareas planificadas por colaborador, enlazadas a Planner'}
+            </p>
           </div>
         </div>
 
@@ -91,7 +98,9 @@ export default function EquipoPlanPage() {
           </div>
 
           {plan && plan.sections.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-12">Este equipo no tiene miembros todavía.</p>
+            <p className="text-sm text-muted-foreground text-center py-12">
+              {isAnalistas ? 'No hay analistas activos.' : 'Este equipo no tiene miembros todavía.'}
+            </p>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               {plan?.sections.map((section) => {
@@ -112,6 +121,9 @@ export default function EquipoPlanPage() {
                           </Avatar>
                           <div className="min-w-0">
                             <p className="text-sm font-semibold truncate">{section.full_name ?? 'Sin nombre'}</p>
+                            {isAnalistas && (
+                              <p className="text-2xs text-muted-foreground truncate">{section.equipo_name ?? 'Sin equipo'}</p>
+                            )}
                             {!section.is_current_member && (
                               <p className="text-2xs text-muted-foreground">Ya no está en este equipo</p>
                             )}
@@ -158,7 +170,7 @@ export default function EquipoPlanPage() {
                                     variant="ghost"
                                     size="icon"
                                     className="h-7 w-7 text-muted-foreground hover:text-destructive shrink-0"
-                                    onClick={() => removeItem.mutate(item.id)}
+                                    onClick={() => removeItem.mutate({ itemId: item.id, equipo_id: section.equipo_id })}
                                     title="Quitar del plan"
                                   >
                                     <X className="h-3.5 w-3.5" />
@@ -170,7 +182,7 @@ export default function EquipoPlanPage() {
                         </ul>
                       )}
 
-                      {isProjectLeader && (
+                      {isProjectLeader && section.equipo_id !== null && (
                         <Button
                           variant="outline"
                           size="sm"
@@ -195,7 +207,13 @@ export default function EquipoPlanPage() {
         defaultAssigneeId={pickerFor ?? undefined}
         onSelectTask={(taskId) => {
           if (!pickerFor) return;
-          addItem.mutate({ profile_id: pickerFor, task_id: taskId, week_start: weekStart });
+          const section = plan?.sections.find((s) => s.profile_id === pickerFor);
+          addItem.mutate({
+            profile_id: pickerFor,
+            task_id: taskId,
+            week_start: weekStart,
+            equipo_id: section?.equipo_id,
+          });
         }}
       />
     </div>

@@ -10,17 +10,112 @@
 // (project_id, date_from, date_to, cargo) is applied by the caller in the outer query
 // via `buildScope`, which manages placeholder numbering.
 
+import {
+  addBusinessDays as addCalendarBusinessDays,
+  bogotaToday,
+  businessDaysInMonth,
+  businessDaysInWeek,
+  holidaysInWeek,
+  mondayOf,
+} from '../utils/colombiaCalendar.js';
+
+export { businessDaysInWeek };
+
 export const REPORT_TZ = 'America/Bogota';
 
-// Standard changed from 40.25h/week (8.25 Mon-Thu + 7.25 Fri) to 38h/week, split evenly
-// across the 5 work days — no asymmetric Mon-Thu/Fri breakdown was specified for the
-// new total, so this assumes a uniform day rather than inventing one.
+// Jornada: lunes a viernes, 8:00 a 17:00, 8 horas de trabajo (el almuerzo va dentro
+// de esa ventana y no suma capacidad). Una semana sin festivo son 40 h.
+// El 38 guardado en perfiles era la jornada anterior (7,6 h × 5) y se lee como
+// tiempo completo, no como un contrato distinto.
 export const WORK_SCHEDULE = {
-  MON_THU_HOURS: 7.6,
-  FRIDAY_HOURS: 7.6,
-  WEEKLY_HOURS: 7.6 * 4 + 7.6, // 38
-  AVG_DAILY_HOURS: (7.6 * 4 + 7.6) / 5, // 7.6
+  DAY_START: '08:00',
+  DAY_END: '17:00',
+  DAILY_HOURS: 8,
+  MON_THU_HOURS: 8,
+  FRIDAY_HOURS: 8,
+  WEEKLY_HOURS: 40,
+  AVG_DAILY_HOURS: 8,
+  LEGACY_WEEKLY_HOURS: 38,
 };
+
+/** Semana completa según lo guardado. null, 38 y 40 = tiempo completo (40 h). */
+export function contractWeeklyHours(stored: number | null | undefined): number {
+  if (stored == null || Number.isNaN(Number(stored))) return WORK_SCHEDULE.WEEKLY_HOURS;
+  const n = Number(stored);
+  if (n === WORK_SCHEDULE.LEGACY_WEEKLY_HOURS || n === WORK_SCHEDULE.WEEKLY_HOURS) {
+    return WORK_SCHEDULE.WEEKLY_HOURS;
+  }
+  return n;
+}
+
+export function dailyHoursFromStored(stored: number | null | undefined): number {
+  const contract = contractWeeklyHours(stored);
+  if (!(contract > 0)) return 0;
+  return contract / 5;
+}
+
+/** Horas que esa persona puede trabajar en la semana que empieza ese lunes. */
+export function hoursInWeek(stored: number | null | undefined, mondayIso: string): number {
+  return Math.round(dailyHoursFromStored(stored) * businessDaysInWeek(mondayIso) * 100) / 100;
+}
+
+export function thisWeekMonday(now = new Date()): string {
+  return mondayOf(bogotaToday(now));
+}
+
+const MONTH_NAMES_ES = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+] as const;
+
+/** Horas de tiempo completo en un mes, o la parte proporcional si la jornada guardada no es de 8 h. */
+export function hoursInMonth(stored: number | null | undefined, year: number, month: number): number {
+  return Math.round(dailyHoursFromStored(stored) * businessDaysInMonth(year, month) * 100) / 100;
+}
+
+export function currentMonthContext(now = new Date()) {
+  const iso = bogotaToday(now);
+  const year = Number(iso.slice(0, 4));
+  const month = Number(iso.slice(5, 7));
+  const businessDays = businessDaysInMonth(year, month);
+  return {
+    year,
+    month,
+    label: MONTH_NAMES_ES[month - 1],
+    business_days: businessDays,
+    hours_full_time: businessDays * WORK_SCHEDULE.DAILY_HOURS,
+  };
+}
+
+export function scheduleSnapshot(now = new Date()) {
+  const monday = thisWeekMonday(now);
+  const holidays = holidaysInWeek(monday);
+  const days = businessDaysInWeek(monday);
+  return {
+    day_start: WORK_SCHEDULE.DAY_START,
+    day_end: WORK_SCHEDULE.DAY_END,
+    daily_hours: WORK_SCHEDULE.DAILY_HOURS,
+    mon_thu_hours: WORK_SCHEDULE.MON_THU_HOURS,
+    friday_hours: WORK_SCHEDULE.FRIDAY_HOURS,
+    weekly_hours: WORK_SCHEDULE.WEEKLY_HOURS,
+    weekly_hours_default: WORK_SCHEDULE.WEEKLY_HOURS,
+    avg_daily_hours: WORK_SCHEDULE.AVG_DAILY_HOURS,
+    this_week_start: monday,
+    this_week_business_days: days,
+    this_week_hours: days * WORK_SCHEDULE.DAILY_HOURS,
+    this_week_holidays: holidays,
+  };
+}
+
+/** Horas de un día. 38 y 40 (o null) son tiempo completo: 8 h. Un valor distinto se reparte en 5 días. */
+export function dailyHoursSql(column: string): string {
+  return `CASE WHEN ${column} IS NULL OR ${column} IN (${WORK_SCHEDULE.LEGACY_WEEKLY_HOURS}, ${WORK_SCHEDULE.WEEKLY_HOURS}) THEN ${WORK_SCHEDULE.DAILY_HOURS}::numeric ELSE ${column} / 5.0 END`;
+}
+
+/** Semana completa en SQL. null, 38 y 40 quedan en 40 h. */
+export function contractWeeklySql(column: string): string {
+  return `CASE WHEN ${column} IS NULL OR ${column} IN (${WORK_SCHEDULE.LEGACY_WEEKLY_HOURS}, ${WORK_SCHEDULE.WEEKLY_HOURS}) THEN ${WORK_SCHEDULE.WEEKLY_HOURS}::numeric ELSE ${column} END`;
+}
 
 export const RISK_BANDS = {
   OVER: 100,
@@ -196,16 +291,9 @@ export function buildScope(
   return { conditions, params, nextIndex: i };
 }
 
-/** Skips weekends, matching the day-estimation logic already used by getTeamCapacity. */
+/** Avanza días hábiles en Colombia: lunes a viernes, sin festivo. */
 export function addBusinessDays(from: Date, days: number): Date {
-  const current = new Date(from);
-  let remaining = Math.ceil(days);
-  while (remaining > 0) {
-    current.setDate(current.getDate() + 1);
-    const dow = current.getDay();
-    if (dow !== 0 && dow !== 6) remaining--;
-  }
-  return current;
+  return addCalendarBusinessDays(from, days, false);
 }
 
 export type RiskLevel = 'available' | 'ok' | 'warning' | 'over';

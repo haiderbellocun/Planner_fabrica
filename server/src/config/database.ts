@@ -4,12 +4,20 @@ import { env } from './env.js';
 
 const { Pool } = pg;
 
+const sharedPool: Pick<pg.PoolConfig, 'max' | 'idleTimeoutMillis' | 'connectionTimeoutMillis' | 'keepAlive' | 'keepAliveInitialDelayMillis'> = {
+  max: 20,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 10000,
+  // La base está en un host remoto: sin keepalive el firewall corta conexiones
+  // ociosas y el pool recibe ECONNRESET.
+  keepAlive: true,
+  keepAliveInitialDelayMillis: 10000,
+};
+
 const poolConfig: pg.PoolConfig = env.DATABASE_URL
   ? {
       connectionString: env.DATABASE_URL,
-      max: 20,
-      idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 10000,
+      ...sharedPool,
     }
   : {
       host: env.PGHOST!,
@@ -17,9 +25,7 @@ const poolConfig: pg.PoolConfig = env.DATABASE_URL
       database: env.PGDATABASE!,
       user: env.PGUSER!,
       password: env.PGPASSWORD!,
-      max: 20,
-      idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 10000,
+      ...sharedPool,
     };
 
 export const pool = new Pool(poolConfig);
@@ -32,8 +38,9 @@ pool.on('connect', () => {
 });
 
 pool.on('error', (err) => {
+  // El pool ya descarta el cliente roto. Salir aquí apagaba toda la API
+  // (el navegador veía "Failed to fetch") cada vez que la red cortaba una conexión ociosa.
   console.error('❌ Unexpected error on idle client', err);
-  process.exit(-1);
 });
 
 export const query = async (text: string, params?: any[]) => {

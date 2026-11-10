@@ -8,7 +8,12 @@ export type { EquipoPlan, EquipoPlanSection, EquipoPlanItem, EquipoPlanTask, Tas
 export function useEquipoPlan(equipoId: string | undefined, weekStart: string | undefined) {
   return useQuery({
     queryKey: ['equipo-plan', equipoId, weekStart],
-    queryFn: async (): Promise<EquipoPlan> => api.get<EquipoPlan>(`/api/equipos/${equipoId}/plan?week=${weekStart}`),
+    queryFn: async (): Promise<EquipoPlan> => {
+      const path = equipoId === 'analistas'
+        ? `/api/equipos/roles/analistas/plan?week=${weekStart}`
+        : `/api/equipos/${equipoId}/plan?week=${weekStart}`;
+      return api.get<EquipoPlan>(path);
+    },
     enabled: !!equipoId && !!weekStart,
   });
 }
@@ -16,9 +21,16 @@ export function useEquipoPlan(equipoId: string | undefined, weekStart: string | 
 export function useAddEquipoPlanItem(equipoId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { profile_id: string; task_id: string; week_start: string }) =>
-      api.post(`/api/equipos/${equipoId}/plan/items`, data),
-    onSuccess: () => {
+    mutationFn: async (data: { profile_id: string; task_id: string; week_start: string; equipo_id?: string | null }) => {
+      const target = data.equipo_id || equipoId;
+      return api.post(`/api/equipos/${target}/plan/items`, {
+        profile_id: data.profile_id,
+        task_id: data.task_id,
+        week_start: data.week_start,
+      });
+    },
+    onSuccess: (_result, data) => {
+      queryClient.invalidateQueries({ queryKey: ['equipo-plan', data.equipo_id || equipoId] });
       queryClient.invalidateQueries({ queryKey: ['equipo-plan', equipoId] });
       toast.success('Tarea agregada al plan');
     },
@@ -29,8 +41,12 @@ export function useAddEquipoPlanItem(equipoId: string) {
 export function useRemoveEquipoPlanItem(equipoId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (itemId: string) => api.delete(`/api/equipos/${equipoId}/plan/items/${itemId}`),
-    onSuccess: () => {
+    mutationFn: async (data: { itemId: string; equipo_id?: string | null }) => {
+      const target = data.equipo_id || equipoId;
+      return api.delete(`/api/equipos/${target}/plan/items/${data.itemId}`);
+    },
+    onSuccess: (_result, data) => {
+      queryClient.invalidateQueries({ queryKey: ['equipo-plan', data.equipo_id || equipoId] });
       queryClient.invalidateQueries({ queryKey: ['equipo-plan', equipoId] });
       toast.success('Tarea quitada del plan');
     },

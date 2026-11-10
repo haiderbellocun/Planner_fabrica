@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   aggregatePeriodKpis, backlogHeadroom, currentWeekCapacityForTrend, forecastWeekLabel,
-  periodSnapshot, remainingBusinessDays, remainingWeekCapacity, weeklyTeamCapacity,
+  operativeTeamId, periodSnapshot, projectTeams, projectionHorizon, remainingBusinessDays,
+  remainingWeekCapacity, weeklyTeamCapacity,
 } from './capacityMetrics';
 
 const week = (n: number, horas: number, cap: number) => ({
@@ -87,6 +88,9 @@ describe('capacidad restante de la semana actual', () => {
   it('días hábiles restantes', () => {
     expect([mon, fri, sat, sun].map(remainingBusinessDays)).toEqual([5, 1, 0, 0]);
   });
+  it('un lunes festivo no cuenta (2 de noviembre de 2026)', () => {
+    expect(remainingBusinessDays(new Date('2026-11-02T10:00:00'))).toBe(4);
+  });
   it('capacidad restante proporcional', () => {
     expect(remainingWeekCapacity(40, fri)).toBe(8);
   });
@@ -101,5 +105,43 @@ describe('forecastWeekLabel', () => {
   const ws = [0, 1, 2, 3].map((i) => ({ es_semana_actual: i === 0 }));
   it('etiqueta según es_semana_actual y posición', () => {
     expect(ws.map((w, i) => forecastWeekLabel(w, i))).toEqual(['Esta semana', 'Próxima semana', 'Semana +2', 'Semana +3']);
+  });
+});
+
+describe('proyección de este mes y el siguiente por equipo', () => {
+  it('reconoce los cuatro equipos por el nombre', () => {
+    expect(operativeTeamId('GIF')).toBe('gif');
+    expect(operativeTeamId('Audiovisual')).toBe('audiovisual');
+    expect(operativeTeamId('Analistas')).toBe('analistas');
+    expect(operativeTeamId('Desarrolladores')).toBe('desarrollo');
+    expect(operativeTeamId('Líder')).toBe('otros');
+    expect(operativeTeamId(null)).toBe('otros');
+  });
+
+  it('desde el 5 de noviembre de 2026 cubre hasta el 28 de diciembre', () => {
+    expect(projectionHorizon('2026-11-05')).toMatchObject({ weeks: 9, through: '2027-01-01' });
+  });
+
+  it('descuenta festivos y reparte la semana que cruza de noviembre a diciembre', () => {
+    const teams = projectTeams([{
+      id: 'g1',
+      equipo_name: 'GIF',
+      weekly_hours_capacity: 32,
+      weeks: [
+        { week_start: '2026-11-02', horas: 32, capacidad: 32 },
+        { week_start: '2026-11-30', horas: 40, capacidad: 40 },
+      ],
+      backlog: { horas_sin_fecha: 8 },
+    }], '2026-11-05');
+    const gif = teams.find((t) => t.id === 'gif');
+    const nov = gif?.months[0];
+    const dec = gif?.months[1];
+    expect(teams.map((t) => t.id)).toEqual(['gif', 'audiovisual', 'analistas', 'desarrollo']);
+    expect(gif?.people).toBe(1);
+    expect(gif?.sinFecha).toBe(8);
+    expect(gif?.weeks[0].holidays).toContain('Todos los Santos');
+    expect(nov).toMatchObject({ horas: 40, capacidad: 136, holidays: ['Independencia de Cartagena'] });
+    expect(dec).toMatchObject({ horas: 32, capacidad: 168, holidays: ['Inmaculada Concepción', 'Navidad'] });
+    expect(teams.find((t) => t.id === 'analistas')?.people).toBe(0);
   });
 });

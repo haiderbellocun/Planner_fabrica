@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { AssigneeSelect } from '@/components/tasks/AssigneeSelect';
 import { format, formatDistanceToNow, formatDuration, intervalToDuration } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Clock, Calendar, User, Tag, ArrowRight, History, MessageSquare, Trash2, Send, ListChecks, Plus, Bell, BellOff, Loader2 } from 'lucide-react';
@@ -52,21 +53,6 @@ interface TaskDetailSheetProps {
   onNavigateToTask?: (taskId: string) => void;
 }
 
-
-// `profiles` only lists active users (disabled accounts can't be assigned new
-// work). If a task is already assigned to someone since disabled, they'd be
-// missing from that list and the Select would render blank — so we splice the
-// current assignee back in, shown but not re-selectable.
-function buildAssigneeOptions(
-  profiles: { id: string; full_name: string | null; email: string | null }[],
-  current?: { id: string; full_name: string | null; email?: string | null } | null
-) {
-  const options = profiles.map((p) => ({ id: p.id, label: p.full_name || p.email || 'Usuario', disabled: false }));
-  if (current && !profiles.some((p) => p.id === current.id)) {
-    options.push({ id: current.id, label: `${current.full_name || current.email || 'Usuario'} (deshabilitado)`, disabled: true });
-  }
-  return options;
-}
 
 // Indicador real de guardado para los campos que se guardan al perder foco (título, fecha,
 // horas) -- antes no daban ninguna confirmación de éxito, solo un toast si algo fallaba.
@@ -574,23 +560,13 @@ export function TaskDetailSheet({ task, projectKey, open, onOpenChange, onNaviga
 
             <div className="space-y-2">
               <label className="text-sm font-medium">Responsable</label>
-              <Select
-                value={taskData.assignee_id || 'unassigned'}
-                onValueChange={(v) => handleAssigneeChange(v === 'unassigned' ? '' : v)}
+              <AssigneeSelect
+                profiles={profiles}
+                value={taskData.assignee_id || ''}
+                onChange={(id) => handleAssigneeChange(id)}
                 disabled={!canChangeAssignee}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Sin asignar" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="unassigned">Sin asignar</SelectItem>
-                  {buildAssigneeOptions(profiles, taskData.assignee).map((opt) => (
-                    <SelectItem key={opt.id} value={opt.id} disabled={opt.disabled}>
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                current={taskData.assignee}
+              />
               {!canChangeAssignee && (
                 <p className="text-xs text-muted-foreground">
                   Solo administradores y líderes de proyecto pueden cambiar el responsable

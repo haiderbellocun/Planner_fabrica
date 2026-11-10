@@ -268,7 +268,7 @@ export function MyFocusToday() {
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
                             <span className="figure text-sm text-muted-foreground">
-                              {m.pending_horas}h / {m.weekly_hours_capacity}h
+                              {m.pending_horas}h / {m.hours_this_week ?? m.weekly_hours_capacity}h
                             </span>
                             <Badge className={cn(
                               'text-2xs font-medium border-0',
@@ -284,7 +284,7 @@ export function MyFocusToday() {
                       ))}
                   </ul>
                   <p className="text-xs text-muted-foreground/70 mt-2">
-                    Horas pendientes vs. disponibilidad semanal configurada (mismo cálculo que /reports, evita doble conteo entre materiales y varios asignados).
+                    Horas pendientes contra las horas de esta semana: lunes a viernes, 8:00 a 17:00, sin festivos.
                   </p>
                 </CardContent>
               </Card>
@@ -499,7 +499,7 @@ export function MyFocusToday() {
                 <p className="figure text-lg font-semibold text-foreground">{myCapacity.pending_hours_estimated}h</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Disponibilidad semanal</p>
+                <p className="text-xs text-muted-foreground">Horas de esta semana</p>
                 {myCapacity.weekly_hours_capacity != null ? (
                   <p className="figure text-lg font-semibold text-foreground">{myCapacity.weekly_hours_capacity}h</p>
                 ) : (
