@@ -73,7 +73,7 @@ import { ReportTabSkeleton } from '@/components/shared/Skeletons';
 // (y el de nivo/recharts que usa) se descarga al abrirla.
 const PlanDeTrabajoTab = lazy(() => import('@/components/plan-trabajo/PlanDeTrabajoTab').then((m) => ({ default: m.PlanDeTrabajoTab })));
 const CapacidadFabricaTab = lazy(() => import('@/components/reports/CapacidadFabricaTab').then((m) => ({ default: m.CapacidadFabricaTab })));
-const CapacidadOperativaTab = lazy(() => import('@/components/reports/CapacidadOperativaTab').then((m) => ({ default: m.CapacidadOperativaTab })));
+const CapacidadOperativaTab = lazy(() => import('@/components/reports/CapacidadFabricaBoard').then((m) => ({ default: m.CapacidadFabricaBoard })));
 const CoberturaFabricaTab = lazy(() => import('@/components/reports/CoberturaFabricaTab').then((m) => ({ default: m.CoberturaFabricaTab })));
 
 // Snapshot Operativo style

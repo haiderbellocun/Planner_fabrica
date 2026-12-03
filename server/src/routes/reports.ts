@@ -33,6 +33,8 @@ import {
   getProductionCapacity,
   getPeopleWorkload,
 } from '../controllers/reportsController.js';
+import { getCapacidadFuentes } from '../controllers/capacidadFuentesController.js';
+import { getCapacidadTablero } from '../controllers/capacidadTableroController.js';
 
 const router = Router();
 
@@ -70,5 +72,7 @@ router.get('/project-utilization', getProjectUtilization);
 router.get('/project-utilization/:projectId', getProjectUtilizationDetail);
 router.get('/production-capacity', getProductionCapacity);
 router.get('/people-workload', getPeopleWorkload);
+router.get('/capacidad-fuentes', getCapacidadFuentes);
+router.get('/capacidad-tablero', getCapacidadTablero);
 
 export default router;

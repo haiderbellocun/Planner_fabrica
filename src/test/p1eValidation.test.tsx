@@ -62,9 +62,9 @@ describe('exportación a Excel', () => {
 
 // Pestañas de Reportes: el módulo de cada pestaña pesada solo se evalúa al abrirla.
 const evaluated: string[] = [];
-vi.mock('@/components/reports/CapacidadOperativaTab', () => {
+vi.mock('@/components/reports/CapacidadFabricaBoard', () => {
   evaluated.push('operativa');
-  return { CapacidadOperativaTab: () => <div>Contenido capacidad operativa</div> };
+  return { CapacidadFabricaBoard: () => <div>Contenido capacidad operativa</div> };
 });
 vi.mock('@/components/reports/CapacidadFabricaTab', () => { evaluated.push('fabrica'); return { CapacidadFabricaTab: () => <div>Contenido fábrica</div> }; });
 vi.mock('@/components/reports/CoberturaFabricaTab', () => { evaluated.push('cobertura'); return { CoberturaFabricaTab: () => <div>Contenido cobertura</div> }; });
